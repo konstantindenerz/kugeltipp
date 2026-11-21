@@ -1,0 +1,22 @@
+[project]
+name = "kugeltipp"
+version = "0.2.0"
+description = "Adaptive typing trainer for the terminal that knows your keyboard and keymap"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Konstantin Denerz" }]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+kugeltipp = "kugeltipp.__main__:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+ignore = ["E701", "E741"]
