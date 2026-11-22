@@ -1,0 +1,10 @@
+# Let the logged-in user read the raw HID interface of these keyboards,
+# so kugeltipp can fetch the keymap over VIA.
+# Keyball39
+KERNEL=="hidraw*", ATTRS{idVendor}=="5957", ATTRS{idProduct}=="0200", TAG+="uaccess"
+# Ferris Sweep
+KERNEL=="hidraw*", ATTRS{idVendor}=="c2ab", ATTRS{idProduct}=="3939", TAG+="uaccess"
+# Corne
+KERNEL=="hidraw*", ATTRS{idVendor}=="4653", ATTRS{idProduct}=="0001", TAG+="uaccess"
+# Planck rev7
+KERNEL=="hidraw*", ATTRS{idVendor}=="03a8", ATTRS{idProduct}=="a4f9", TAG+="uaccess"
