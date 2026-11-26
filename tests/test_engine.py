@@ -1,0 +1,193 @@
+import os
+import tempfile
+import unittest
+from datetime import date
+
+from kugeltipp import engine, keyboards
+from kugeltipp.keymap import Keymap
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.path = os.path.join(tempfile.mkdtemp(), "stats.json")
+        self.reach = set(Keymap.builtin(keyboards.load("keyball39")).reach)
+        self.eng = engine.Engine(self.reach, self.path, seed=7)
+
+    def type_all(self, les, dt=0.1, t0=100.0):
+        t = t0
+        for ch in les.text:
+            t += dt
+            self.eng.keystroke(les, ch, t)
+        return t
+
+    def test_lesson_uses_only_unlocked(self):
+        for lang in engine.LANGS:
+            self.eng.lang = lang
+            allowed = set(self.eng.active()) | {" "}
+            self.assertEqual(len(allowed), 7)
+            for _ in range(20):
+                text = self.eng.lesson().text
+                self.assertTrue(set(text) <= allowed, (lang, text))
+                self.assertNotIn("  ", text)
+
+    def test_tracks(self):
+        self.eng.track = "numbers"
+        text = self.eng.lesson().text
+        self.assertTrue(any(c.isdigit() for c in text))
+        self.assertTrue(set(c for c in text if c.isdigit()) <= set("123"))
+        self.eng.track = "symbols"
+        allowed = set(self.eng.active()) | set(self.eng.active("letters")) | {" "}
+        self.assertTrue(set(self.eng.lesson().text) <= allowed)
+
+    def test_no_umlauts_without_keys(self):
+        self.eng.lang = "de"
+        self.assertFalse(set("äöüß") & set(self.eng.chain()))
+
+    def test_chain_follows_the_keys_of_each_engine(self):
+        self.eng.chain()
+        fewer = engine.Engine(set("abcdefghijklm"), self.path)
+        self.assertLessEqual(set(fewer.chain()), set("abcdefghijklm"))
+
+    def test_errors_and_unlock(self):
+        les = self.eng.lesson()
+        first = les.text[0]
+        wrong = "#"
+        self.assertEqual(self.eng.keystroke(les, wrong, 1.0), "err")
+        self.assertEqual(les.pos, 0)
+        self.assertEqual(self.eng.keystroke(les, first, 1.2), "ok")
+        self.assertIn(0, les.errors)
+        n = self.eng.unlocked_count()
+        for _ in range(12):
+            les = self.eng.lesson()
+            self.type_all(les)
+            self.assertTrue(les.done)
+            self.assertAlmostEqual(les.wpm(), 120, delta=3)
+            self.eng.finish(les)
+        self.assertGreater(self.eng.unlocked_count(), n)
+        again = engine.Engine(self.reach, self.path)
+        self.assertEqual(again.unlocked_count(), self.eng.unlocked_count())
+        self.assertEqual(len(again.history), 12)
+
+    def test_slow_typing_does_not_unlock(self):
+        n = self.eng.unlocked_count()
+        for _ in range(6):
+            les = self.eng.lesson()
+            self.type_all(les, dt=1.0)
+            self.assertEqual(self.eng.finish(les).unlocked, [])
+        self.assertEqual(self.eng.unlocked_count(), n)
+
+    def test_corrupt_stats_file(self):
+        with open(self.path, "w") as f:
+            f.write("{broken")
+        engine.Engine(self.reach, self.path).lesson()
+
+    def test_big_text_setting_persists(self):
+        e = engine.Engine(self.reach, self.path)
+        self.assertTrue(e.big_text)
+        e.big_text = False
+        e.save()
+        self.assertFalse(engine.Engine(self.reach, self.path).big_text)
+        with open(self.path, "w") as f:
+            f.write('{"version": 1}')
+        self.assertTrue(engine.Engine(self.reach, self.path).big_text)
+
+    def fast_lesson(self, eng=None, **kw):
+        eng = eng or self.eng
+        les = eng.lesson()
+        t = 100.0
+        for ch in les.text:
+            t += 0.1
+            eng.keystroke(les, ch, t)
+        return eng.finish(les, **kw)
+
+    def test_result(self):
+        les = self.eng.lesson()
+        first = les.text[0]
+        self.eng.keystroke(les, "#", 1.0)
+        # missing the same character twice is one mistake
+        self.eng.keystroke(les, "#", 1.1)
+        t = 1.2
+        for ch in les.text:
+            t += 0.1
+            self.eng.keystroke(les, ch, t)
+        res = self.eng.finish(les)
+        self.assertEqual(res.missed, [(first, 1)])
+        self.assertEqual(res.chars, len(les.text))
+        self.assertAlmostEqual(res.secs, 0.1 * len(les.text) + 0.2, delta=0.05)
+        self.assertEqual((res.avg10, res.record, res.level), (0.0, False, 1))
+        self.assertEqual(self.eng.history[-1]["secs"], round(res.secs, 1))
+
+    def test_level_up_and_mastered(self):
+        seen, results = [], []
+        for _ in range(12):
+            res = self.fast_lesson()
+            results.append(res)
+            seen += res.mastered
+        self.assertEqual(len(seen), len(set(seen)))
+        ups = [r for r in results if r.unlocked]
+        self.assertTrue(ups)
+        self.assertEqual(ups[0].level, 2)
+        self.assertEqual(self.eng.level(), 1 + len(ups))
+        self.assertGreater(results[-1].avg10, 100)
+        done, n, todo = self.eng.progress()
+        self.assertEqual(done + len(todo), n)
+        self.assertEqual(n, self.eng.unlocked_count())
+
+    def test_record_needs_accuracy(self):
+        # the very first lesson is not announced as a record
+        self.assertFalse(self.fast_lesson().record)
+        self.assertAlmostEqual(self.eng.best_wpm(), 120, delta=3)
+        self.eng.best[self.eng._key()] = 50.0
+        les = self.eng.lesson()
+        t = 100.0
+        # fast, but every third key is wrong
+        for i, ch in enumerate(les.text):
+            if i % 3 == 0:
+                self.eng.keystroke(les, "#", t)
+            t += 0.05
+            self.eng.keystroke(les, ch, t)
+        self.assertFalse(self.eng.finish(les).record)
+        self.assertEqual(self.eng.best_wpm(), 50.0)
+        self.assertTrue(self.fast_lesson().record)
+        self.assertGreater(self.eng.best_wpm(), 100)
+
+    def test_best_derived_from_history(self):
+        self.eng.history = [
+            {"wpm": 40.0, "acc": 0.95, "lang": "en", "track": "letters"},
+            {"wpm": 70.0, "acc": 0.5, "lang": "en", "track": "letters"},
+            {"wpm": 90.0, "acc": 1.0, "lang": "de", "track": "letters"}]
+        self.assertEqual(self.eng.best_wpm(), 40.0)
+
+    def test_days_and_streak(self):
+        d = date(2026, 12, 12)
+        e = self.eng
+        self.assertEqual((e.today(d), e.streak(d)), ((0.0, 0), 0))
+        e.goal_min = 1
+        e.days = {"2026-12-08": {"secs": 60.0, "lessons": 1, "chars": 9},
+                  "2026-12-10": {"secs": 30.0, "lessons": 1, "chars": 9},
+                  "2026-12-11": {"secs": 600.0, "lessons": 9, "chars": 99}}
+        # yesterday counts, the gap before it ends the streak
+        self.assertEqual(e.streak(d), 2)
+        self.assertEqual(e.streak(date(2026, 12, 13)), 0)
+        self.assertEqual(e.day_series(3, d), [30.0, 600.0, 0.0])
+        e.days[d.isoformat()] = {"secs": 55.0, "lessons": 3, "chars": 300}
+        res = self.fast_lesson(today=d)
+        self.assertTrue(res.goal_reached)
+        self.assertEqual(e.streak(d), 3)
+        self.assertEqual(e.today(d)[1], 4)
+        self.assertFalse(self.fast_lesson(today=d).goal_reached)
+        again = engine.Engine(self.reach, self.path)
+        self.assertEqual(again.today(d), e.today(d))
+        self.assertEqual((again.goal_min, again.best), (1, e.best))
+
+    def test_old_stats_file_loads(self):
+        with open(self.path, "w") as f:
+            f.write('{"version": 1, "lang": "de", "unlocked": {"de/letters": 8}, "history": '
+                    '[{"t": 1, "wpm": 20.0, "acc": 1.0, "lang": "de", "track": "letters"}]}')
+        e = engine.Engine(self.reach, self.path)
+        self.assertEqual((e.level(), e.days, e.goal_min, e.streak()), (3, {}, 10, 0))
+        self.assertTrue(self.fast_lesson(e).record)
+
+
+if __name__ == "__main__":
+    unittest.main()
