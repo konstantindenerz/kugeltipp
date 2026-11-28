@@ -1,7 +1,31 @@
 import random
 import unittest
 
-from kugeltipp import braille
+from kugeltipp import bigfont, braille
+
+
+class BigFont(unittest.TestCase):
+    def test_all_ascii(self):
+        for code in range(32, 127):
+            c = bigfont.cells(chr(code))
+            self.assertIsNotNone(c, chr(code))
+            self.assertEqual([len(r) for r in c], [3, 3, 3, 3])
+            if code > 32:
+                self.assertTrue("".join(c).strip(), chr(code))
+        self.assertIsNone(bigfont.cells("ä"))
+
+    def test_distinct(self):
+        seen = {}
+        for code in range(32, 127):
+            c = bigfont.cells(chr(code))
+            self.assertNotIn(c, seen, f"{chr(code)!r} looks like {seen.get(c)!r}")
+            seen[c] = chr(code)
+
+    def test_underline_keeps_glyph(self):
+        plain, under = bigfont.cells("h"), bigfont.cells("h", True)
+        self.assertEqual(plain[:3], under[:3])
+        self.assertNotIn(" ", under[3])
+        self.assertNotIn(" ", bigfont.cells(" ", True)[3])
 
 
 class Braille(unittest.TestCase):
