@@ -70,5 +70,43 @@ class FromKeyboard(unittest.TestCase):
         self.assertIn("toggle only", text)
 
 
+class Builtin(unittest.TestCase):
+    def test_every_keyboard_types_the_basics(self):
+        for name in keyboards.names():
+            for layout in layouts.LAYOUTS:
+                km = Keymap.builtin(keyboards.load(name), layout)
+                for ch in "abcdefghijklmnopqrstuvwxyz 1234567890.,?!()'-;:\"":
+                    self.assertIn(ch, km.reach, (name, layout, ch))
+                self.assertTrue(km.dump())
+
+    def test_layouts_are_permutations(self):
+        for name, layout in layouts.LAYOUTS.items():
+            self.assertEqual(sorted(layout), sorted(layouts.QWERTY), name)
+
+    def test_letter_positions(self):
+        kb = keyboards.load("ansi-60")
+        home = [i for i, k in enumerate(kb.keys) if k.y == 2][1:5]
+        for layout, expected in (("qwerty", "asdf"), ("colemak-dh", "arst"),
+                                 ("dvorak", "aoeu"), ("workman", "asht")):
+            km = Keymap.builtin(kb, layout)
+            self.assertEqual("".join(km.labels(0)[i] for i in home), expected)
+
+    def test_german_host(self):
+        km = Keymap.builtin(keyboards.load("iso-60"), host="de")
+        for ch in "zyäöüß<>":
+            self.assertIn(ch, km.reach, ch)
+
+    def test_shift_on_other_hand(self):
+        kb = keyboards.load("ansi-60")
+        km = Keymap.builtin(kb)
+        self.assertEqual(kb.keys[km.reach["A"].shift].hand, "R")
+        self.assertEqual(kb.keys[km.reach["L"].shift].hand, "L")
+
+    def test_keyboard_without_keymap(self):
+        kb = keyboards.parse({"layout": [{"matrix": [0, 0], "x": 0, "y": 0}]}, "bare")
+        with self.assertRaises(KeymapError):
+            Keymap.builtin(kb)
+
+
 if __name__ == "__main__":
     unittest.main()
