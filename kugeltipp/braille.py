@@ -76,11 +76,13 @@ class Canvas:
 
 def keycap(cv: Canvas, x: int, y: int, w: int, d: int, e: int, slant: int = 0,
            ink: int = 0, fill: float | None = None, text: str = "",
-           text_ink: int = 0, bold: bool = False, reverse: bool = False) -> None:
+           text_ink: int = 0, bold: bool = False, reverse: bool = False,
+           short: str = "") -> None:
     """A keycap seen from the front: top face w x d dots, front face e dots high.
 
     (x, y) is the back left corner. slant shifts the back edge sideways, which
-    turns the top face into a parallelogram.
+    turns the top face into a parallelogram. short is shown when text does not
+    fit.
     """
     def left(yy: int) -> int:
         return x + round(slant * (1.0 - (yy - y) / max(1, d - 1)))
@@ -116,7 +118,13 @@ def keycap(cv: Canvas, x: int, y: int, w: int, d: int, e: int, slant: int = 0,
         cx_mid = (left(cy * 4 + 2) + w / 2.0) / 2.0
         lo = (left(cy * 4 + 2) + 2) // 2
         hi = (left(cy * 4 + 2) + w - 2) // 2 - 1
-        text = text[:max(1, hi - lo + 1)]
+        room = max(1, hi - lo + 1)
+        if len(text) > room:
+            # a cut label can look like another key, F10 and F1 for example
+            if short and len(short) <= room:
+                text = short
+            else:
+                text = "" if room == 1 else text[:room]
         cx = max(lo, min(hi - len(text) + 1, round(cx_mid - len(text) / 2.0)))
         cv.label(cx, cy, text, text_ink or ink, bold, reverse)
 

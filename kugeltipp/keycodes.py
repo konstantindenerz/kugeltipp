@@ -56,6 +56,9 @@ for _i in range(12):
 for _i in range(9):
     NAMES[0x59 + _i] = str(_i + 1)
 
+# for keycaps with room for two characters or less
+SHORT = {"F10": "10", "F11": "11", "F12": "12", "PgU": "P↑", "PgD": "P↓", "Ent": "↵"}
+
 MOD_KEYS = {0xE0: MOD_CTL, 0xE1: MOD_SFT, 0xE2: MOD_ALT, 0xE3: MOD_GUI,
             0xE4: MOD_CTL | MOD_RIGHT, 0xE5: MOD_SFT | MOD_RIGHT,
             0xE6: MOD_ALT | MOD_RIGHT, 0xE7: MOD_GUI | MOD_RIGHT}
