@@ -23,6 +23,12 @@ DIGITS = "1230456789"
 SYMBOLS = "()/=_+*#@$%&[]{}<>|\\~^`"
 START = {"letters": 6, "numbers": 3, "symbols": 4}
 MIN_HITS = 15
+# a key counts as learned after reaching the target in this many lessons
+GOOD_LESSONS = 2
+# the next key unlocks only while every unlocked key is at least this good
+UNLOCK_CONF = 0.85
+# error rate a new key starts with, so its first mistakes count
+ERR_PRIOR = 0.15
 # a lesson only counts as a personal best above this accuracy
 RECORD_ACC = 0.9
 MAX_DAYS = 400
@@ -48,6 +54,8 @@ class KeyStat:
     hits: int = 0
     misses: int = 0
     best: float = 0.0
+    # lessons that ended with this key at the target
+    good_lessons: int = 0
 
     def record(self, ms: float | None, wrong: bool) -> None:
         self.hits += 1
@@ -58,11 +66,16 @@ class KeyStat:
             ms = min(ms, 3000.0)
             self.ms = ms if self.ms <= 0 else self.ms + 0.12 * (ms - self.ms)
 
-    def confidence(self, target_ms: float) -> float:
+    def parts(self, target_ms: float) -> tuple[float, float]:
+        """(speed, accuracy), each 0..1; confidence is their product."""
         if self.ms <= 0:
-            return 0.0
+            return 0.0, 0.0
         speed = min(1.0, target_ms / self.ms)
         acc = 1.0 if self.err <= 0.08 else max(0.0, 1.0 - (self.err - 0.08) / 0.32)
+        return speed, acc
+
+    def confidence(self, target_ms: float) -> float:
+        speed, acc = self.parts(target_ms)
         return speed * acc
 
 
@@ -212,6 +225,10 @@ class Engine:
             return
         try:
             self.stats = {u: KeyStat(**s) for u, s in d.get("stats", {}).items()}
+            for u, s in d.get("stats", {}).items():
+                # files from before good_lessons: keep what was learned
+                if "good_lessons" not in s and self.stats[u].best >= 1.0:
+                    self.stats[u].good_lessons = GOOD_LESSONS
             self.unlocked = {k: int(v) for k, v in d.get("unlocked", {}).items()}
             self.history = list(d.get("history", []))[-500:]
             if d.get("lang") in LANGS:
@@ -283,7 +300,34 @@ class Engine:
 
     def learned(self, unit: str) -> bool:
         s = self.stats.get(unit)
-        return bool(s) and s.hits >= MIN_HITS and s.best >= 1.0
+        return bool(s) and s.hits >= MIN_HITS and s.good_lessons >= GOOD_LESSONS
+
+    def blockers(self) -> list[tuple[str, str, float]]:
+        """What keeps the next key locked: [(unit, reason, value)], weakest first.
+
+        reason is 'hits' (value: hits missing), 'slow' or 'errors' (value: the
+        part that is short of the target), or 'again' (at the target in fewer
+        than GOOD_LESSONS lessons so far).
+        """
+        out = []
+        for u in self.active():
+            s = self.stats.get(u)
+            hits = s.hits if s else 0
+            if hits < MIN_HITS:
+                out.append((u, "hits", float(MIN_HITS - hits), 0.0))
+                continue
+            speed, acc = s.parts(self.target_ms)
+            conf = speed * acc
+            if self.learned(u) and conf >= UNLOCK_CONF:
+                continue
+            if conf >= 1.0:
+                out.append((u, "again", 0.0, conf))
+            elif acc < speed:
+                out.append((u, "errors", acc, conf))
+            else:
+                out.append((u, "slow", speed, conf))
+        out.sort(key=lambda b: (b[1] != "hits", b[3]))
+        return [(u, why, v) for u, why, v, _ in out]
 
     def focus(self) -> str:
         act = self.active()
@@ -347,7 +391,9 @@ class Engine:
             return "err"
         dt = (now - lesson.t_last) * 1000.0
         unit = unit_of(ch)
-        st = self.stats.setdefault(unit, KeyStat())
+        st = self.stats.get(unit)
+        if st is None:
+            st = self.stats[unit] = KeyStat(err=ERR_PRIOR)
         st.record(dt if (lesson.pos > 0 and dt < 5000.0) else None,
                   lesson.pos in lesson.errors)
         st.best = max(st.best, st.confidence(self.target_ms) if st.hits >= MIN_HITS else 0.0)
@@ -382,11 +428,16 @@ class Engine:
         day["chars"] += lesson.pos
         for old in sorted(self.days)[:-MAX_DAYS]:
             del self.days[old]
+        typed = {unit_of(c) for c in lesson.text[:lesson.pos]}
+        for u in typed:
+            st = self.stats.get(u)
+            if st and st.hits >= MIN_HITS and st.confidence(self.target_ms) >= 1.0:
+                st.good_lessons += 1
         chain = self.chain()
         n = self.unlocked_count()
         res.mastered = [u for u in chain[:n]
                         if self.learned(u) and u not in lesson.learned_before]
-        if n < len(chain) and all(self.learned(u) for u in chain[:n]):
+        if n < len(chain) and not self.blockers():
             self.unlocked[self._key()] = n + 1
             res.unlocked.append(chain[n])
         res.level = self.level()

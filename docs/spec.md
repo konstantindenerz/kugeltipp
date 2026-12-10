@@ -50,7 +50,11 @@ flashed.
 - For every key keep a smoothed time per keystroke and a smoothed error rate.
   Both are measured against a target speed (default 30 WPM) and combined into
   one confidence value between 0 and 1.
-- When every unlocked key is learned, the next key is unlocked.
+- A key is learned when it has been at the target at the end of two lessons,
+  with at least 15 hits. One fast stretch is not enough.
+- The next key is unlocked when every unlocked key is learned and none of them
+  is below 85% right now. A key that got worse again holds up the next one.
+- A new key starts with an assumed error rate, so its first mistakes count.
 - The weakest key is the focus: it is marked in the header and appears more
   often in the text.
 - Lessons use real words where enough of them can be built from the unlocked

@@ -106,8 +106,10 @@ This part is Linux only.
 
 You start with the six most frequent letters of the language. For every key
 kugeltipp keeps a moving average of the time per keystroke and of the error
-rate, and compares both to the target speed (30 WPM by default). Once every
-unlocked key is good enough the next one is added. That is a level.
+rate, and compares both to the target speed (30 WPM by default). A key is
+learned when it was at the target at the end of two lessons. Once every
+unlocked key is learned and none has slipped below 85%, the next one is added.
+That is a level.
 
 The weakest key is the focus. It is shown inverted in the header and turns up
 more often in the text. After a mistake the cursor waits for the right key.

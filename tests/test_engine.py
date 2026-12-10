@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import unittest
@@ -75,6 +76,52 @@ class EngineTest(unittest.TestCase):
             self.type_all(les, dt=1.0)
             self.assertEqual(self.eng.finish(les).unlocked, [])
         self.assertEqual(self.eng.unlocked_count(), n)
+
+    def finish_fast(self, units, ms=100.0, wrong=()):
+        """A lesson made of the given units, each typed after ms; wrong ones missed once."""
+        les = engine.Lesson(" ".join(units))
+        t = 100.0
+        for ch in les.text:
+            if ch in wrong:
+                self.eng.keystroke(les, "#", t)
+            t += ms / 1000.0
+            self.eng.keystroke(les, ch, t)
+        return self.eng.finish(les)
+
+    def test_one_good_lesson_is_not_enough(self):
+        act = self.eng.active()
+        res = self.finish_fast(act * engine.MIN_HITS)
+        self.assertEqual(res.unlocked, [])
+        self.assertTrue(all(r == "again" for _, r, _ in self.eng.blockers()))
+        res = self.finish_fast(act * 3)
+        self.assertEqual(res.unlocked, [self.eng.chain()[len(act)]])
+        self.assertEqual(sorted(res.mastered), sorted(act))
+
+    def test_a_key_that_got_slow_holds_the_next_one(self):
+        act = self.eng.active()
+        self.finish_fast(act * engine.MIN_HITS)
+        self.finish_fast(act * 3)
+        n = self.eng.unlocked_count()
+        weak = act[0]
+        self.finish_fast([weak] * 20, ms=2000.0)
+        self.assertTrue(self.eng.learned(weak))
+        self.assertIn((weak, "slow"), [(u, r) for u, r, _ in self.eng.blockers()])
+        self.assertEqual(self.eng.unlocked_count(), n)
+
+    def test_first_mistake_on_a_new_key_counts(self):
+        u = self.eng.active()[0]
+        self.finish_fast([u] * engine.MIN_HITS, wrong=u)
+        speed, acc = self.eng.stats[u].parts(self.eng.target_ms)
+        self.assertEqual(speed, 1.0)
+        self.assertLess(acc, 0.85)
+        self.assertEqual([r for x, r, _ in self.eng.blockers() if x == u], ["errors"])
+
+    def test_old_stats_keep_learned_keys(self):
+        u = self.eng.active()[0]
+        with open(self.path, "w") as f:
+            json.dump({"version": 1, "stats": {
+                u: {"ms": 200.0, "err": 0.0, "hits": 40, "misses": 0, "best": 1.0}}}, f)
+        self.assertTrue(engine.Engine(self.reach, self.path).learned(u))
 
     def test_corrupt_stats_file(self):
         with open(self.path, "w") as f:
