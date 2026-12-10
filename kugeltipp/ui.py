@@ -54,6 +54,22 @@ class Theme:
         return a
 
 
+def show(u: str) -> str:
+    """A unit or typed character as it is shown in a sentence."""
+    return u.replace(" ", "␣")
+
+
+def why(u: str, reason: str, v: float) -> str:
+    """One entry of Engine.blockers() in words."""
+    if reason == "hits":
+        return f"{show(u)} {int(v)} more hits"
+    if reason == "slow":
+        return f"{show(u)} too slow ({v * 100:.0f}%)"
+    if reason == "errors":
+        return f"{show(u)} too many errors"
+    return f"{show(u)} once more"
+
+
 def conf_ink(c: float) -> int:
     return I_CONF + max(0, min(4, int(c * 5)))
 
@@ -392,17 +408,17 @@ class App:
             stat += f"  ·  {res.wpm - res.avg10:+.1f} WPM vs average"
         out.append((stat, I_TEXT))
         if res.missed:
-            missed = "  ".join(f"{u.replace(' ', '␣')}×{n}" for u, n in res.missed)
-            out.append(("Missed: " + missed, I_ERR))
+            def miss(u: str, n: int) -> str:
+                s = f"{show(u)}×{n}"
+                typed = res.confused.get(u)
+                return s + f" (typed {show(typed)})" if typed else s
+            out.append(("Missed: " + "  ".join(miss(u, n) for u, n in res.missed), I_ERR))
         else:
             out.append(("No mistakes!", I_CONF + 4))
-        done, n, todo = e.progress()
-        if todo:
-            rest = "  ".join(
-                f"{u} {int(c * 100)}%" if hits >= engine.MIN_HITS
-                else f"{u} {hits}/{engine.MIN_HITS}" for u, c, hits in todo[:4])
-            nxt = "still open" if e.complete() else f"for level {e.level() + 1}"
-            out.append((f"{done}/{n} learned, {nxt}: {rest}", I_DIM))
+        blockers = e.blockers()
+        if blockers:
+            nxt = "Still open" if e.complete() else f"Level {e.level() + 1} needs"
+            out.append((f"{nxt}: " + " · ".join(why(*b) for b in blockers[:4]), I_DIM))
         elif e.complete():
             out.append(("Every key of this mode is learned.", I_CONF + 4))
         return out

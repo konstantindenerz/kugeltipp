@@ -158,6 +158,8 @@ class Lesson:
     t_last: float = 0.0
     t_end: float = 0.0
     learned_before: frozenset = frozenset()
+    # (expected unit, typed character) for the first wrong key at a position
+    confused: Counter = field(default_factory=Counter)
 
     @property
     def done(self) -> bool:
@@ -189,6 +191,8 @@ class Result:
     chars: int = 0
     # [(unit, count)], worst first
     missed: list = field(default_factory=list)
+    # unit -> the character most often typed instead
+    confused: dict = field(default_factory=dict)
     # average of the ten lessons before this one, 0 if there are none
     avg10: float = 0.0
     record: bool = False
@@ -337,14 +341,6 @@ class Engine:
         track = track or self.track
         return max(1, self.unlocked_count(track) - START[track] + 1)
 
-    def progress(self) -> tuple[int, int, list[tuple[str, float, int]]]:
-        """(learned, active, todo) where todo is [(unit, confidence, hits)]."""
-        act = self.active()
-        todo = [(u, self.confidence(u), self.stats[u].hits if u in self.stats else 0)
-                for u in act if not self.learned(u)]
-        todo.sort(key=lambda x: x[1])
-        return len(act) - len(todo), len(act), todo
-
     def complete(self) -> bool:
         return self.unlocked_count() >= len(self.chain())
 
@@ -387,7 +383,9 @@ class Engine:
         if not lesson.t_start:
             lesson.t_start = lesson.t_last = now
         if ch != lesson.expected:
-            lesson.errors.add(lesson.pos)
+            if lesson.pos not in lesson.errors:
+                lesson.errors.add(lesson.pos)
+                lesson.confused[(unit_of(lesson.expected), ch)] += 1
             return "err"
         dt = (now - lesson.t_last) * 1000.0
         unit = unit_of(ch)
@@ -409,6 +407,8 @@ class Engine:
         res = Result(wpm=wpm, acc=acc, secs=secs, chars=lesson.pos)
         miss = Counter(unit_of(lesson.text[i]) for i in lesson.errors if i < len(lesson.text))
         res.missed = miss.most_common(4)
+        for (u, typed), _ in lesson.confused.most_common():
+            res.confused.setdefault(u, typed)
         prev = [x.get("wpm", 0.0) for x in self.history
                 if x.get("lang") == self.lang and x.get("track") == self.track][-10:]
         res.avg10 = sum(prev) / len(prev) if prev else 0.0

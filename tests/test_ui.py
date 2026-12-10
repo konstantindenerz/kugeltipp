@@ -144,6 +144,26 @@ class Ui(unittest.TestCase):
                 self.assertIn("Fingers:", scr.text())
 
 
+class ResultLines(unittest.TestCase):
+    def test_wording(self):
+        eng, km = setup("keyball39")
+        app = ui.App(FakeScreen(80, 24, iter(())), eng, km)
+        act = eng.active()
+        les = engine.Lesson(" ".join(act))
+        eng.keystroke(les, "#", 1.0)
+        for i, ch in enumerate(les.text):
+            eng.keystroke(les, ch, 2.0 + i * 0.1)
+        app.result = eng.finish(les)
+        text = "\n".join(s for s, _ in app.result_lines())
+        self.assertIn(f"Missed: {act[0]}×1 (typed #)", text)
+        self.assertIn(f"Level 2 needs: {act[0]} 14 more hits", text)
+
+    def test_reasons(self):
+        self.assertEqual(ui.why("e", "slow", 0.8), "e too slow (80%)")
+        self.assertEqual(ui.why(" ", "errors", 0.5), "␣ too many errors")
+        self.assertEqual(ui.why("r", "again", 0.0), "r once more")
+
+
 class Geometry(unittest.TestCase):
     def test_keys_stay_on_the_canvas(self):
         for name in keyboards.names():

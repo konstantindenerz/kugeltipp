@@ -123,6 +123,15 @@ class EngineTest(unittest.TestCase):
                 u: {"ms": 200.0, "err": 0.0, "hits": 40, "misses": 0, "best": 1.0}}}, f)
         self.assertTrue(engine.Engine(self.reach, self.path).learned(u))
 
+    def test_confused_keys(self):
+        les = engine.Lesson("ab")
+        self.eng.keystroke(les, "x", 1.0)
+        self.eng.keystroke(les, "y", 1.1)
+        for i, ch in enumerate("ab"):
+            self.eng.keystroke(les, ch, 2.0 + i)
+        res = self.eng.finish(les)
+        self.assertEqual(res.confused, {"a": "x"})
+
     def test_corrupt_stats_file(self):
         with open(self.path, "w") as f:
             f.write("{broken")
@@ -176,9 +185,6 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(ups[0].level, 2)
         self.assertEqual(self.eng.level(), 1 + len(ups))
         self.assertGreater(results[-1].avg10, 100)
-        done, n, todo = self.eng.progress()
-        self.assertEqual(done + len(todo), n)
-        self.assertEqual(n, self.eng.unlocked_count())
 
     def test_record_needs_accuracy(self):
         # the very first lesson is not announced as a record

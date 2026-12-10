@@ -118,8 +118,8 @@ There are three modes. Letters goes through the alphabet, then capitals, then
 punctuation. Numbers and symbols have their own chains; the drawing switches
 to the layer they are on and shows which keys to hold.
 
-After every lesson you see speed, accuracy, the keys you missed and what the
-next level still needs. Letters are ignored on that screen so you do not skip
+After every lesson you see speed, accuracy, the keys you missed and what you
+typed instead, and what the next level still needs. Letters are ignored on that screen so you do not skip
 it by typing on. The header shows the level, today's practice time against the
 daily goal and your streak.
 

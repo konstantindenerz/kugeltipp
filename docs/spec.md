@@ -71,8 +71,9 @@ flashed.
 - A daily goal in minutes (default 10) and a streak of consecutive days.
 - A personal best per language and mode. It only counts at 90% accuracy or more.
 - After each lesson a result screen: speed, accuracy, difference to the average
-  of the last ten lessons, the keys that were missed, and what is still missing
-  for the next level.
+  of the last ten lessons, the keys that were missed and what was typed
+  instead, and what is still missing for the next level, with the reason per
+  key (hits, speed, errors, one more lesson).
 - The result screen ignores letters, so typing on after the last character does
   not skip it.
 - A stats screen with the speed over time, the last 14 days, the weakest keys
