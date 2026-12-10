@@ -30,20 +30,40 @@ GLYPHS: dict[str, bytes] = {chr(32 + i): bytes.fromhex(h) for i, h in enumerate(
 GLYPHS["␣"] = bytes.fromhex("6040404060")
 
 
+def _from_rows(rows: list[str]) -> bytes:
+    """Five columns from pixel rows written top to bottom, '#' set."""
+    return bytes(sum(1 << y for y, r in enumerate(rows) if r[x] == "#") for x in range(5))
+
+
+# Letters with a descender reach into the eighth pixel row, below the baseline.
+# In the 5x7 table they are squeezed above it, and g looks like a raised 9.
+_DESCENDERS = {
+    "g": [".....", ".....", ".####", "#...#", "#...#", ".####", "....#", ".###."],
+    "j": ["...#.", ".....", "..##.", "...#.", "...#.", "...#.", "#..#.", ".##.."],
+    "p": [".....", ".....", "####.", "#...#", "#...#", "####.", "#....", "#...."],
+    "q": [".....", ".....", ".####", "#...#", "#...#", ".####", "....#", "....#"],
+    "y": [".....", ".....", "#...#", "#...#", "#...#", ".####", "....#", ".###."],
+}
+GLYPHS.update({ch: _from_rows(rows) for ch, rows in _DESCENDERS.items()})
+
+
 @lru_cache(maxsize=None)
 def cells(ch: str, underline: bool = False) -> tuple[str, ...] | None:
     """Four rows of three characters, or None if there is no glyph for ch.
 
-    underline fills the spare pixel row at the bottom, used to mark the cursor.
+    underline fills the pixel row at the bottom, used to mark the cursor. Only
+    letters with a descender draw into that row themselves.
     """
     cols = GLYPHS.get(ch)
     if cols is None:
         return None
 
     def px(x: int, y: int) -> int:
-        if y == 7:
-            return 1 if underline else 0
-        return (cols[x] >> y) & 1 if x < 5 else 0
+        if x >= 5:
+            return 1 if (underline and y == 7) else 0
+        if y == 7 and underline:
+            return 1
+        return (cols[x] >> y) & 1
 
     return tuple(
         "".join(_QUAD[px(2 * cx, 2 * cy) | px(2 * cx + 1, 2 * cy) << 1
