@@ -60,6 +60,9 @@ flashed.
 - Lessons use real words where enough of them can be built from the unlocked
   letters, and pronounceable made-up words otherwise.
 - After a wrong key the cursor stays where it is until the right key is typed.
+- After 5 seconds without a key the lesson starts over with the same text, so a
+  break does not pull the speed down. The time typed so far still counts for
+  the day, and a key after such a pause is not timed.
 - Three modes: letters (letters, then capitals, then punctuation), numbers,
   symbols. Symbols are practised in patterns that look like code.
 - Practice text in German and English. German without umlaut keys falls back

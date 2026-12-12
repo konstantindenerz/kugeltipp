@@ -113,6 +113,8 @@ That is a level.
 
 The weakest key is the focus. It is shown inverted in the header and turns up
 more often in the text. After a mistake the cursor waits for the right key.
+Stop for five seconds and the text starts over, so a break does not spoil the
+speed.
 
 There are three modes. Letters goes through the alphabet, then capitals, then
 punctuation. Numbers and symbols have their own chains; the drawing switches

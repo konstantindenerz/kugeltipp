@@ -164,6 +164,28 @@ class ResultLines(unittest.TestCase):
         self.assertEqual(ui.why("r", "again", 0.0), "r once more")
 
 
+class Idle(unittest.TestCase):
+    def test_break_starts_the_text_over(self):
+        eng, km = setup("keyball39")
+        app = ui.App(FakeScreen(80, 24, iter(())), eng, km)
+        text = app.lesson.text
+        for ch in text[:5]:
+            app.on_char(ch)
+        now = app.last_key
+        app.check_idle(now + engine.IDLE_SECS - 0.5)
+        self.assertEqual(app.lesson.pos, 5)
+        app.menu = True
+        app.check_idle(now + 60)
+        self.assertEqual(app.lesson.pos, 5)
+        app.menu = False
+        app.check_idle(now + engine.IDLE_SECS + 0.5)
+        self.assertEqual((app.lesson.pos, app.lesson.text), (0, text))
+        self.assertIn("over", app.msg)
+        # not before the first key
+        app.check_idle(now + 600)
+        self.assertEqual(app.lesson.pos, 0)
+
+
 class Geometry(unittest.TestCase):
     def test_keys_stay_on_the_canvas(self):
         for name in keyboards.names():

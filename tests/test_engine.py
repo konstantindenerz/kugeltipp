@@ -132,6 +132,23 @@ class EngineTest(unittest.TestCase):
         res = self.eng.finish(les)
         self.assertEqual(res.confused, {"a": "x"})
 
+    def test_restart_after_a_break(self):
+        les = self.eng.lesson()
+        for i, ch in enumerate(les.text[:10]):
+            self.eng.keystroke(les, ch, 100.0 + i * 0.2)
+        les.errors.add(3)
+        again = self.eng.restart(les, today=date(2026, 1, 5))
+        self.assertEqual((again.text, again.pos, again.t_start), (les.text, 0, 0.0))
+        self.assertEqual(again.errors, set())
+        day = self.eng.days["2026-01-05"]
+        self.assertEqual((day["secs"], day["chars"], day["lessons"]), (1.8, 10, 0))
+
+    def test_key_after_a_long_pause_is_not_timed(self):
+        les = engine.Lesson("ab")
+        self.eng.keystroke(les, "a", 1.0)
+        self.eng.keystroke(les, "b", 1.0 + engine.IDLE_SECS + 0.1)
+        self.assertEqual(self.eng.stats["b"].ms, 0.0)
+
     def test_corrupt_stats_file(self):
         with open(self.path, "w") as f:
             f.write("{broken")

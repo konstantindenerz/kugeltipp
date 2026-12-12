@@ -29,6 +29,9 @@ GOOD_LESSONS = 2
 UNLOCK_CONF = 0.85
 # error rate a new key starts with, so its first mistakes count
 ERR_PRIOR = 0.15
+# a lesson starts over after this long without a key, so a break does not
+# drag its speed down; a key after a shorter pause is not timed either
+IDLE_SECS = 5.0
 # a lesson only counts as a personal best above this accuracy
 RECORD_ACC = 0.9
 MAX_DAYS = 400
@@ -392,7 +395,7 @@ class Engine:
         st = self.stats.get(unit)
         if st is None:
             st = self.stats[unit] = KeyStat(err=ERR_PRIOR)
-        st.record(dt if (lesson.pos > 0 and dt < 5000.0) else None,
+        st.record(dt if (lesson.pos > 0 and dt < IDLE_SECS * 1000.0) else None,
                   lesson.pos in lesson.errors)
         st.best = max(st.best, st.confidence(self.target_ms) if st.hits >= MIN_HITS else 0.0)
         lesson.pos += 1
@@ -401,6 +404,15 @@ class Engine:
             lesson.t_end = now
             return "done"
         return "ok"
+
+    def restart(self, lesson: Lesson, today: date | None = None) -> Lesson:
+        """The same text from the start. The time typed so far still counts for the day."""
+        if lesson.t_start and lesson.pos:
+            key = (today or date.today()).isoformat()
+            day = self.days.setdefault(key, {"secs": 0.0, "lessons": 0, "chars": 0})
+            day["secs"] = round(day["secs"] + lesson.t_last - lesson.t_start, 1)
+            day["chars"] += lesson.pos
+        return Lesson(lesson.text, learned_before=lesson.learned_before)
 
     def finish(self, lesson: Lesson, today: date | None = None) -> Result:
         wpm, acc, secs = lesson.wpm(), lesson.accuracy(), lesson.elapsed()

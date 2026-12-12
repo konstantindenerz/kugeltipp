@@ -222,6 +222,7 @@ class App:
         self.lesson = None
         self.last = None
         self.msg, self.msg_until = "", 0.0
+        self.last_key = 0.0
         self.ball = [0.6, 0.3]
         self.spin = [0.0, 0.0]
         self.pressed: dict[int, float] = {}
@@ -685,8 +686,17 @@ class App:
         return (moving or bool(self.pressed) or now < self.err_until
                 or (bool(self.msg) and now < self.msg_until))
 
+    def check_idle(self, now: float) -> None:
+        """Start the lesson over after a break, so the break does not count."""
+        les = self.lesson
+        if (les.t_start and not les.done and not self.result and not self.menu
+                and now - self.last_key > engine.IDLE_SECS):
+            self.lesson = self.eng.restart(les)
+            self.say("Break: starting the text over", 3.0)
+
     def on_char(self, ch: str) -> None:
         e, les = self.eng, self.lesson
+        self.last_key = time.monotonic()
         reach = self.km.reach.get(les.expected)
         res = e.keystroke(les, ch)
         now = time.monotonic()
@@ -745,6 +755,7 @@ class App:
             if self.lesson.t_start and not self.result:
                 self.lesson.t_start += paused
                 self.lesson.t_last += paused
+            self.last_key += paused
             self.menu = False
             return True
         self.menu = False
@@ -777,6 +788,8 @@ class App:
             now = time.monotonic()
             busy = self.animate(min(0.1, now - t_prev))
             t_prev = now
+            if k is None:
+                self.check_idle(now)
             if k is None or k == curses.KEY_RESIZE:
                 continue
             if self.menu:
