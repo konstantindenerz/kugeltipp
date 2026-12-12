@@ -1009,6 +1009,9 @@ class App:
                 self.lesson.t_start += paused
                 self.lesson.t_last += paused
             self.last_key += paused
+            for name in ("last_hit", "word_start"):
+                if getattr(self.score, name):
+                    setattr(self.score, name, getattr(self.score, name) + paused)
             self.menu = False
             return True
         self.menu = False

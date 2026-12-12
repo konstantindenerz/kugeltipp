@@ -295,6 +295,16 @@ class Arcade(unittest.TestCase):
         app.spin = [0.0, 0.0]
         self.assertTrue(app.animate(0.01))
 
+    def test_menu_pause_does_not_slow_the_word(self):
+        app = self.app()
+        word = app.lesson.text.split(" ")[0]
+        for ch in word[:-1]:
+            app.on_char(ch)
+        before = app.score.word_start
+        app.menu, app.menu_since = True, app.last_key - 30.0
+        app.menu_key("x")
+        self.assertGreater(app.score.word_start, before + 29)
+
     def test_restart_and_new_text_reset_the_score(self):
         app = self.app()
         for ch in app.lesson.text[:5]:
