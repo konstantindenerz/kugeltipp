@@ -149,6 +149,16 @@ class EngineTest(unittest.TestCase):
         self.eng.keystroke(les, "b", 1.0 + engine.IDLE_SECS + 0.1)
         self.assertEqual(self.eng.stats["b"].ms, 0.0)
 
+    def test_word_lists_are_clean(self):
+        unwanted = {"satan", "teufel", "hölle", "hitler", "töten", "mord", "sex", "drogen",
+                    "kill", "murder", "damn", "devil", "gun", "drugs", "bastard"}
+        for lang in ("de", "en"):
+            path = os.path.join(engine.WORDS_DIR, f"words_{lang}.txt")
+            with open(path, encoding="utf-8") as f:
+                words = {line.split()[0] for line in f}
+            self.assertFalse(words & unwanted, lang)
+            self.assertIn("dass" if lang == "de" else "hello", words)
+
     def test_corrupt_stats_file(self):
         with open(self.path, "w") as f:
             f.write("{broken")

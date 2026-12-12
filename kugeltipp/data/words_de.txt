@@ -381,7 +381,6 @@ all 43808
 darauf 43236
 ende 43216
 bald 42834
-töten 42735
 dinge 42560
 meinst 42522
 toll 42438
@@ -450,7 +449,6 @@ hört 35796
 verstehen 35693
 spielen 35600
 überhaupt 35566
-teufel 35421
 verstanden 35353
 verloren 35282
 große 35255
@@ -511,7 +509,6 @@ gefallen 31368
 spaß 31361
 niemals 31303
 schuld 31228
-getötet 31223
 wollten 31158
 verlassen 31021
 zeigen 30869
@@ -600,7 +597,6 @@ irgendwie 25378
 reicht 25343
 fest 25199
 besten 25164
-waffe 25140
 kaum 25058
 irgendwas 24950
 klingt 24910
@@ -656,7 +652,6 @@ wochen 22080
 ruf 21947
 schaffen 21929
 leider 21867
-hölle 21656
 trotzdem 21476
 doktor 21392
 tja 21330
@@ -794,8 +789,6 @@ wovon 16791
 sobald 16778
 nochmal 16749
 herren 16748
-sex 16739
-waffen 16732
 wohnung 16722
 weh 16694
 heißen 16650
@@ -861,12 +854,10 @@ gestorben 15359
 schauen 15350
 meinung 15337
 lesen 15312
-mörder 15310
 frank 15303
 ähm 15268
 geschehen 15259
 geschäft 15254
-idiot 15243
 verzeihung 15194
 fliegen 15169
 zeig 15162
@@ -896,7 +887,6 @@ fallen 14704
 rufe 14701
 nötig 14694
 a 14676
-mord 14671
 heraus 14613
 tages 14578
 unmöglich 14555
@@ -953,7 +943,6 @@ seien 13594
 starb 13560
 tom 13560
 monaten 13557
-leiche 13500
 niemanden 13495
 auge 13475
 verheiratet 13411
@@ -1219,7 +1208,6 @@ bank 10059
 beschäftigt 10058
 computer 10052
 yeah 10043
-toten 10039
 weihnachten 10033
 offensichtlich 9998
 naja 9996
@@ -1232,11 +1220,9 @@ geheimnis 9948
 fbi 9947
 kontakt 9905
 gold 9897
-drogen 9889
 regierung 9883
 wein 9882
 kriegst 9878
-ermordet 9850
 fotos 9850
 entfernt 9841
 geschlafen 9823
@@ -1578,7 +1564,6 @@ patienten 7342
 gespräch 7342
 leiden 7334
 taxi 7317
-tötet 7312
 see 7311
 unterschied 7311
 wind 7286
@@ -1677,7 +1662,6 @@ fahrt 6833
 gemeint 6830
 ernsthaft 6828
 gebaut 6826
-bombe 6816
 hasst 6804
 versteh 6793
 kosten 6786
@@ -1698,7 +1682,6 @@ gelaufen 6702
 schwarze 6699
 dankbar 6689
 gehirn 6685
-töte 6681
 mädels 6680
 mut 6674
 heilige 6656
@@ -1757,7 +1740,6 @@ jagen 6380
 katze 6377
 runde 6377
 deutsche 6370
-schwanz 6369
 taten 6365
 lord 6360
 dringend 6359
@@ -1787,7 +1769,6 @@ schickt 6270
 city 6265
 prinz 6260
 behandelt 6252
-tote 6250
 überlegen 6249
 karten 6233
 it 6233
@@ -1869,7 +1850,6 @@ koffer 5956
 hieß 5955
 kurs 5950
 wirkt 5950
-idioten 5948
 netter 5946
 seitdem 5946
 angegriffen 5945
@@ -2070,7 +2050,6 @@ hingehen 5172
 verboten 5167
 gäbe 5165
 anzug 5163
-leichen 5162
 high 5155
 beendet 5153
 freitag 5148
@@ -2120,7 +2099,6 @@ herzlichen 5039
 hexe 5039
 erwachsen 5037
 jerry 5016
-pistole 5014
 saß 5013
 dreht 5012
 aussage 5010
@@ -2181,7 +2159,6 @@ botschaft 4872
 ideen 4870
 fehlen 4868
 aufgeregt 4868
-selbstmord 4866
 dumme 4866
 zurückkommen 4859
 irgendein 4858
@@ -2201,7 +2178,6 @@ gehofft 4831
 kennengelernt 4831
 schlimmste 4824
 projekt 4819
-trottel 4819
 immerhin 4813
 mehrere 4811
 erwarte 4809
@@ -2246,7 +2222,6 @@ zwölf 4730
 vorstellung 4728
 schrieb 4723
 reinkommen 4723
-killer 4722
 unterstützung 4721
 antun 4721
 rechnung 4719
@@ -2297,7 +2272,6 @@ vorn 4601
 wichtige 4600
 aufmachen 4596
 kelly 4596
-sexy 4595
 erlaubnis 4592
 grace 4591
 big 4587
@@ -2386,7 +2360,6 @@ iss 4392
 herrgott 4388
 echten 4385
 springen 4381
-nackt 4377
 existiert 4375
 befreien 4375
 gerät 4375
@@ -2394,7 +2367,6 @@ montag 4364
 gezwungen 4364
 perfekte 4364
 erzählst 4363
-bastard 4362
 interessieren 4357
 schlechten 4355
 hank 4355
@@ -2479,7 +2451,6 @@ dritten 4167
 ross 4166
 julie 4163
 wetter 4160
-schwul 4159
 regel 4158
 befindet 4156
 einheit 4151
@@ -2634,7 +2605,6 @@ süden 3873
 pater 3872
 menschheit 3870
 versteck 3867
-tötete 3866
 fähigkeiten 3864
 beruhigt 3863
 rechtzeitig 3863
@@ -2648,7 +2618,6 @@ aufnehmen 3849
 wolf 3848
 pa 3847
 öffnet 3847
-dämon 3846
 wut 3846
 schlange 3841
 medikamente 3837
@@ -2799,7 +2768,6 @@ entfernen 3545
 abgehauen 3545
 geträumt 3543
 stefan 3543
-dämonen 3540
 tränen 3540
 erfolgreich 3537
 volle 3535
@@ -3125,7 +3093,6 @@ landes 3082
 dienstag 3081
 folgendes 3081
 fürchten 3080
-mordes 3080
 nennst 3079
 angestellt 3079
 training 3076
@@ -3186,7 +3153,6 @@ lucas 3015
 üben 3014
 gelöst 3013
 reaktion 3013
-morde 3013
 dusche 3011
 mitarbeiter 3011
 your 3010
@@ -3213,7 +3179,6 @@ extrem 2988
 ausweis 2987
 sicht 2987
 sport 2987
-juden 2986
 studiert 2985
 angelogen 2985
 schaue 2985
@@ -3374,7 +3339,6 @@ reingehen 2821
 durfte 2821
 korrektur 2815
 wirft 2814
-titten 2813
 betreten 2811
 todes 2807
 one 2806
@@ -3444,7 +3408,6 @@ abschluss 2738
 christus 2738
 bezahle 2737
 böses 2737
-dummkopf 2737
 gerüchte 2736
 eingestellt 2734
 weitergehen 2729
@@ -3556,7 +3519,6 @@ weggehen 2625
 teller 2623
 original 2623
 revolution 2623
-hitler 2622
 mädel 2621
 verbinden 2620
 nathan 2619
@@ -3584,7 +3546,6 @@ ausgesucht 2601
 notwendig 2600
 dunklen 2599
 ignorieren 2598
-toter 2598
 deck 2598
 narr 2596
 höchstens 2596
@@ -3848,7 +3809,6 @@ stanley 2385
 leib 2385
 stecke 2384
 ärztin 2384
-vergewaltigt 2381
 mußt 2381
 lieferung 2380
 botschafter 2379
@@ -4131,7 +4091,6 @@ getrieben 2176
 trainer 2176
 scully 2176
 schuh 2176
-bomben 2176
 kämpfer 2174
 victoria 2174
 bedenken 2174
@@ -4346,7 +4305,6 @@ marke 2047
 harter 2047
 hill 2046
 höflich 2046
-jude 2045
 setzte 2045
 besorg 2045
 absichtlich 2045
@@ -4499,7 +4457,6 @@ spencer 1949
 with 1949
 kekse 1949
 ausschalten 1949
-penis 1949
 profi 1948
 whisky 1947
 erledige 1947
@@ -4622,7 +4579,6 @@ entfernung 1886
 private 1886
 welten 1885
 verlegen 1884
-heroin 1884
 erfuhr 1884
 gelände 1884
 kutsche 1883
@@ -5033,7 +4989,6 @@ heisst 1674
 objekt 1674
 bedaure 1673
 wobei 1673
-kokain 1672
 strategie 1671
 freundes 1670
 wolken 1670
@@ -5415,7 +5370,6 @@ begleitet 1524
 früheren 1523
 ally 1523
 wacht 1523
-morden 1523
 eingefallen 1523
 fox 1523
 schneide 1522
@@ -5600,7 +5554,6 @@ ziege 1464
 löwe 1463
 cat 1463
 central 1463
-tötest 1463
 pierce 1463
 privatsphäre 1463
 büßen 1463
@@ -5690,7 +5643,6 @@ kombination 1437
 vorgesetzten 1437
 ausprobieren 1437
 solcher 1436
-sexuelle 1436
 geliebter 1436
 julien 1436
 lauren 1436
@@ -5700,7 +5652,6 @@ zogen 1435
 zahnarzt 1435
 gelitten 1435
 zutritt 1434
-vergewaltigung 1434
 drehe 1434
 ertrage 1433
 andern 1432
@@ -5757,7 +5708,6 @@ läutet 1417
 lachst 1417
 champion 1417
 unverständlich 1416
-ermorden 1416
 betracht 1415
 schadet 1415
 fester 1415
@@ -5887,7 +5837,6 @@ saison 1379
 andrea 1379
 partnerin 1379
 haltung 1379
-vollidiot 1379
 fasst 1379
 winston 1379
 minus 1379
@@ -6000,7 +5949,6 @@ un 1348
 bedeckt 1348
 anzufangen 1348
 geraucht 1347
-töteten 1347
 begeben 1346
 verständlich 1345
 pop 1345
@@ -6198,7 +6146,6 @@ wußte 1292
 krachen 1292
 spürte 1292
 versammlung 1292
-folter 1292
 speck 1292
 bedrohliche 1291
 piept 1291
@@ -6243,7 +6190,6 @@ rollstuhl 1279
 bienen 1279
 mischen 1279
 hauptstadt 1279
-koks 1279
 piepen 1278
 langem 1278
 umsehen 1278
@@ -6566,7 +6512,6 @@ muschi 1197
 beschuldigen 1196
 aktien 1196
 harrison 1196
-sexuell 1195
 kinderspiel 1195
 torres 1195
 magische 1194
@@ -6792,7 +6737,6 @@ ausleihen 1139
 bella 1139
 schlucken 1139
 wesentlich 1139
-satan 1138
 erben 1137
 police 1137
 horn 1137
@@ -6917,7 +6861,6 @@ schottland 1114
 drohung 1114
 wa 1113
 wende 1113
-gefoltert 1113
 erwachsener 1113
 einzigartig 1113
 briten 1113
@@ -7125,7 +7068,6 @@ batterie 1076
 obst 1076
 badewanne 1076
 manches 1075
-droge 1075
 übertragung 1075
 enge 1074
 nickerchen 1074
@@ -7304,7 +7246,6 @@ gewalttätig 1042
 untergang 1042
 flach 1042
 autogramm 1041
-schwule 1041
 kompanie 1041
 casino 1041
 solches 1041
@@ -7354,7 +7295,6 @@ wunderbares 1034
 isaac 1033
 ratschläge 1033
 erstickt 1033
-vagina 1032
 scharfe 1032
 äpfel 1032
 zoll 1032
@@ -7426,7 +7366,6 @@ teure 1018
 silas 1018
 gedroht 1018
 ana 1018
-ermordung 1017
 maura 1017
 komischen 1017
 bestimmtes 1017
@@ -7487,7 +7426,6 @@ apotheke 1006
 internationale 1006
 liefert 1006
 wehen 1006
-bastarde 1006
 erstochen 1006
 schiffes 1005
 manuel 1005
@@ -7584,7 +7522,6 @@ anständige 991
 steif 990
 rekord 990
 durchgeknallt 990
-foltern 990
 erspart 989
 kuba 989
 bräuchten 989
@@ -7755,7 +7692,6 @@ wegfahren 960
 sultan 960
 hauch 960
 abstellen 959
-pornos 959
 erklärte 959
 produzieren 959
 müller 958
@@ -7773,7 +7709,6 @@ bevorzuge 957
 ctu 957
 umkreis 957
 beschwerden 957
-teufels 956
 brooke 956
 genehmigt 956
 bildern 956
@@ -7923,7 +7858,6 @@ dessert 934
 rathaus 934
 drohungen 934
 bewirken 933
-mörderin 933
 edith 933
 wanne 933
 durchkommen 933
@@ -7936,7 +7870,6 @@ dauer 932
 regt 932
 verbessert 932
 unerwartet 932
-drogendealer 932
 gefährlichen 931
 fach 931
 verdanke 931
@@ -7993,7 +7926,6 @@ schwänze 924
 note 924
 datei 923
 zugleich 923
-nackte 923
 doppelten 923
 bewundert 923
 dimension 922

@@ -232,7 +232,6 @@ own 352542
 same 348167
 show 347408
 else 340756
-kill 339509
 talking 337629
 found 337382
 next 335573
@@ -252,7 +251,6 @@ wasn 312240
 friend 308204
 best 307071
 mom 305139
-hell 304275
 morning 303550
 trying 303288
 boy 302508
@@ -331,7 +329,6 @@ gotta 230351
 ago 229751
 open 229669
 anyone 228332
-killed 228297
 hope 226993
 face 225482
 until 225171
@@ -382,7 +379,6 @@ kid 187858
 change 186962
 gave 186445
 happen 186041
-damn 184228
 five 183626
 drink 182580
 far 182287
@@ -503,12 +499,10 @@ tried 135401
 front 135341
 team 134358
 answer 134088
-gun 133072
 boys 132594
 line 132433
 send 131999
 news 131599
-stupid 131497
 bed 131445
 hurry 130182
 full 129735
@@ -584,7 +578,6 @@ shoot 106067
 touch 105846
 sound 105298
 top 105282
-ass 105009
 laughs 104913
 cannot 103913
 asking 102974
@@ -597,7 +590,6 @@ drive 102436
 hair 101852
 jack 101666
 luck 101228
-murder 101133
 happens 100847
 air 100137
 ten 100133
@@ -619,7 +611,6 @@ others 96631
 catch 96609
 follow 96529
 sense 96442
-sex 96431
 lie 95930
 evening 95321
 master 95131
@@ -855,7 +846,6 @@ honor 62722
 lunch 62582
 miles 62523
 radio 62502
-idiot 62357
 ball 62325
 surprise 62170
 paper 62166
@@ -902,7 +892,6 @@ list 59557
 afternoon 59466
 brain 59464
 fix 59349
-bastard 59332
 proud 59309
 tea 59277
 service 59277
@@ -921,12 +910,10 @@ dress 58429
 mary 58366
 missed 58324
 scene 58017
-killing 57890
 standing 57866
 saved 57667
 mm 57659
 respect 57647
-killer 57555
 ice 57545
 mess 57542
 tough 57486
@@ -974,7 +961,6 @@ machine 54140
 walking 54115
 art 54096
 pleasure 54085
-bloody 54026
 college 53933
 french 53911
 involved 53718
@@ -1132,7 +1118,6 @@ foot 44588
 hadn 44545
 blame 44534
 crap 44529
-drugs 44516
 type 44489
 rings 44331
 mission 44289
@@ -1178,7 +1163,6 @@ alex 42710
 dollars 42705
 allow 42649
 nine 42538
-gay 42536
 department 42487
 guilty 42459
 apart 42417
@@ -1294,7 +1278,6 @@ nature 38496
 raise 38449
 pop 38419
 client 38407
-bomb 38395
 neck 38371
 suspect 38365
 warm 38355
@@ -1314,7 +1297,6 @@ billy 37951
 shooting 37914
 keeps 37914
 camp 37907
-guns 37893
 medical 37844
 shame 37793
 hoping 37769
@@ -1332,7 +1314,6 @@ awful 37405
 large 37373
 local 37344
 deserve 37283
-goddamn 37270
 stone 37203
 jane 37198
 grace 37180
@@ -1346,7 +1327,6 @@ pants 36916
 sweetheart 36907
 skin 36861
 excellent 36849
-asshole 36844
 beach 36841
 faith 36815
 beg 36807
@@ -1364,10 +1344,8 @@ papers 36502
 justice 36481
 hall 36354
 commander 36345
-drug 36316
 main 36292
 knife 36197
-devil 36189
 necessary 36124
 although 36046
 princess 36046
@@ -1416,7 +1394,6 @@ stories 34792
 health 34788
 advice 34773
 held 34733
-murdered 34599
 beyond 34595
 rule 34517
 hardly 34482
@@ -1534,7 +1511,6 @@ breathing 31306
 sweetie 31295
 numbers 31285
 oil 31269
-suicide 31261
 belong 31225
 whoo 31217
 perfectly 31201
@@ -1761,7 +1737,6 @@ sending 26184
 paint 26174
 remind 26171
 pal 26163
-naked 26122
 post 26113
 sugar 26110
 heading 26098
@@ -1869,7 +1844,6 @@ doctors 24380
 rush 24375
 foreign 24370
 rough 24370
-murderer 24363
 century 24363
 nights 24324
 pair 24293
@@ -2037,7 +2011,6 @@ grave 21831
 chase 21830
 role 21813
 odd 21790
-sexy 21774
 faces 21771
 becomes 21768
 closes 21761
@@ -2056,7 +2029,6 @@ golden 21644
 patients 21543
 watched 21542
 committed 21517
-sexual 21499
 suffer 21496
 arthur 21491
 wherever 21483
@@ -2505,7 +2477,6 @@ empire 16875
 international 16875
 curse 16867
 hire 16865
-bastards 16864
 puts 16846
 leads 16844
 id 16835
@@ -2514,7 +2485,6 @@ sons 16815
 estate 16813
 customers 16788
 maggie 16770
-gunshot 16763
 device 16734
 troops 16729
 hug 16724
@@ -2547,7 +2517,6 @@ sports 16468
 wanting 16465
 debt 16464
 wishes 16453
-hitler 16449
 wire 16416
 thee 16410
 circle 16410
@@ -2677,7 +2646,6 @@ sara 15387
 disaster 15366
 revolution 15350
 online 15339
-demon 15328
 heavily 15326
 coincidence 15318
 perform 15312
@@ -2768,7 +2736,6 @@ quality 14596
 fella 14583
 roman 14575
 greater 14569
-damned 14557
 couch 14529
 cheer 14507
 vegas 14494
@@ -2809,7 +2776,6 @@ todd 14262
 frightened 14246
 warned 14244
 steady 14241
-kills 14233
 crossed 14222
 lou 14221
 particularly 14220
@@ -3025,7 +2991,6 @@ attractive 13008
 touching 12992
 virus 12984
 realise 12977
-torture 12970
 blessed 12960
 plain 12952
 rebecca 12950
@@ -3056,7 +3021,6 @@ dumped 12793
 motion 12791
 electricity 12789
 centre 12782
-murders 12778
 tina 12777
 jeremy 12772
 seal 12770
@@ -3100,7 +3064,6 @@ hannah 12632
 everyday 12627
 generous 12622
 gain 12620
-idiots 12614
 holly 12610
 enjoyed 12603
 jungle 12593
@@ -3550,7 +3513,6 @@ reverend 10539
 commercial 10539
 escort 10537
 engagement 10535
-corpse 10531
 louise 10525
 worthy 10519
 scale 10519
@@ -3569,7 +3531,6 @@ consequences 10473
 engineer 10471
 schools 10470
 softly 10462
-bombs 10459
 caroline 10457
 shark 10456
 transport 10456
@@ -3632,7 +3593,6 @@ obey 10262
 dancer 10251
 remote 10235
 daughters 10230
-moron 10229
 latin 10223
 teachers 10214
 toby 10209
@@ -3654,7 +3614,6 @@ fort 10152
 choices 10148
 alley 10145
 supper 10144
-penis 10143
 alibi 10141
 sammy 10138
 pole 10136
@@ -3798,7 +3757,6 @@ colleague 9669
 warehouse 9667
 hostage 9667
 shore 9666
-porn 9665
 miami 9663
 fifteen 9662
 visitors 9662
@@ -4000,7 +3958,6 @@ poem 9092
 polish 9090
 handed 9089
 mia 9086
-weed 9084
 raymond 9076
 tons 9075
 satellite 9059
@@ -4169,7 +4126,6 @@ focused 8612
 liam 8611
 tragic 8607
 carla 8604
-demons 8596
 rounds 8595
 entertainment 8594
 gathered 8592
@@ -4207,7 +4163,6 @@ holmes 8509
 regarding 8508
 weakness 8507
 aliens 8506
-gunshots 8505
 european 8504
 method 8503
 tool 8496
@@ -4231,7 +4186,6 @@ gently 8463
 operations 8461
 planes 8460
 bunny 8457
-gunfire 8452
 shining 8451
 backwards 8448
 skill 8447
@@ -4491,7 +4445,6 @@ bait 7852
 dignity 7850
 explains 7850
 lean 7849
-heroin 7848
 tracy 7845
 rex 7841
 barney 7839
@@ -4516,7 +4469,6 @@ vietnam 7796
 vessel 7796
 lit 7794
 dale 7794
-killers 7790
 connor 7790
 mario 7787
 foul 7784
@@ -4528,7 +4480,6 @@ coma 7770
 laying 7769
 coffin 7767
 paula 7766
-cocaine 7765
 puppy 7764
 louder 7761
 handled 7759
@@ -4707,7 +4658,6 @@ bargain 7347
 pepper 7346
 speaker 7343
 compare 7342
-satan 7341
 helmet 7341
 scar 7339
 copies 7335
@@ -4983,7 +4933,6 @@ sailor 6767
 destination 6765
 bass 6760
 picnic 6760
-assholes 6760
 idol 6759
 trucks 6757
 rank 6755
@@ -5198,7 +5147,6 @@ wallace 6366
 receiving 6362
 debts 6359
 cellar 6358
-tortured 6357
 tips 6355
 mates 6354
 mortal 6352
@@ -5272,7 +5220,6 @@ scheduled 6236
 negotiate 6229
 champ 6229
 allows 6229
-shotgun 6226
 donkey 6222
 pointing 6222
 butler 6218
@@ -5824,7 +5771,6 @@ transmission 5439
 panel 5438
 sole 5438
 sequence 5438
-sexually 5438
 georgie 5436
 hugo 5436
 denny 5435
@@ -5924,7 +5870,6 @@ shuttle 5321
 moans 5321
 quicker 5316
 picks 5315
-murderers 5315
 videos 5315
 initial 5314
 perimeter 5313
@@ -6099,7 +6044,6 @@ exams 5116
 invention 5116
 explaining 5113
 replacement 5112
-bombing 5112
 erik 5109
 springs 5108
 chelsea 5107
@@ -6307,7 +6251,6 @@ divide 4907
 slightest 4906
 discount 4906
 yoga 4906
-vagina 4905
 rushing 4905
 modest 4904
 wes 4902
@@ -6938,7 +6881,6 @@ spa 4235
 graves 4234
 turkish 4234
 listed 4233
-corpses 4233
 matty 4232
 evacuate 4232
 publish 4232
@@ -7342,7 +7284,6 @@ formation 3879
 shields 3876
 escaping 3876
 unemployed 3875
-murdering 3874
 interviewed 3873
 striking 3872
 vows 3871
@@ -7456,7 +7397,6 @@ infinite 3780
 cavalry 3780
 lam 3779
 suzanne 3779
-bomber 3779
 ruling 3777
 boiling 3775
 needles 3775
@@ -7924,7 +7864,6 @@ crawford 3449
 barb 3449
 enters 3448
 maps 3448
-meth 3448
 ifyou 3447
 fruits 3447
 colored 3446
