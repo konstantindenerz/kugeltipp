@@ -6,7 +6,7 @@ import locale
 import math
 import time
 
-from . import bigfont, braille, effects, engine, keycodes
+from . import bigfont, braille, effects, engine, game, keycodes
 from .keyboards import FINGERS, Keyboard
 from .keymap import Keymap
 
@@ -30,6 +30,19 @@ TEXT_TOP = 4
 RESULT_GUARD = 0.4
 LEVEL_SECS = 6.0
 NEXT_KEYS = (" ", "\n", "\r", "\t", curses.KEY_ENTER)
+# the score in the corner: (columns, rows) of the compact and the large panel.
+# Four digits are 12 columns in the large font, 24 at double size.
+HUD_W = 12
+CORNER = {"M": (HUD_W, 8), "L": (24, 15)}
+# a digit rolls to its next value this long
+ROLL_SECS = 0.12
+# popups stay this long, the last second dimmed
+FEED_SECS = 3.0
+# a word verdict stays above its word this long
+WORD_SECS = 1.2
+# colour per multiplier
+TIER_INK = {1: I_TEXT, 2: I_CONF + 4, 3: I_ACC, 4: I_FOCUS}
+JUDGE_INK = {"PERFECT": I_FOCUS, "GREAT": I_ACC, "GOOD": I_CONF + 4, "OK": I_DIM}
 
 
 class Theme:
@@ -239,6 +252,18 @@ class App:
         self.result: engine.Result | None = None
         self.result_at = 0.0
         self.fx = effects.Particles()
+        self.score = game.Score()
+        # the score as shown, rolling up towards score.points
+        self.shown = 0.0
+        self.shake_until = 0.0
+        # (rank, new high score) once a lesson is done
+        self.final: tuple[str, bool] | None = None
+        # (top, left) of the score panel, None when it is drawn in one line
+        self.hud_at = None
+        # "L", "M" or None (one line), decided with the keyboard size
+        self.corner = None
+        # per number, per position from the right: (char, previous char, since)
+        self.rolls: dict[str, dict[int, tuple[str, str, float]]] = {}
         self.new_lesson()
 
     def text_width(self) -> int:
@@ -247,6 +272,10 @@ class App:
     def new_lesson(self) -> None:
         self.result = None
         self.lesson = self.eng.lesson(max(40, min(150, self.text_width() * 3 - 30)))
+        self.reset_score()
+
+    def reset_score(self) -> None:
+        self.score, self.shown, self.final = game.Score(), 0.0, None
 
     def say(self, msg: str, secs: float = 5.0) -> None:
         self.msg, self.msg_until = msg, time.monotonic() + secs
@@ -287,6 +316,9 @@ class App:
         else:
             self._draw_text(w, now, cw, chh, per, nlines, hint_y)
         self._draw_keyboard(w, h, hint_y + 1, now)
+        self.hud_at = None
+        if self.eng.game:
+            self._draw_score(w, h, hint_y, now)
         self._draw_footer(w, h)
         if self.fx.alive:
             cv = braille.Canvas(w, h)
@@ -371,6 +403,8 @@ class App:
                     put(scr, y, x, ch, a)
                     continue
                 put_big(scr, y, x, ch, a, underline=(idx == les.pos))
+        if self.eng.game and not (self.msg and now < self.msg_until):
+            self._draw_word_popups(lines[first:first + nlines], tx, cw, now)
 
         ch = les.expected
         reach = self.km.reach.get(ch)
@@ -472,8 +506,22 @@ class App:
         self.kbd_at = None
         avail = h - kbd_top - 1
         g = Geom.fit(self.kb, w, avail)
+        self.corner = self.corner_size(w, h, kbd_top, g) if self.eng.game else None
         if not g:
             return
+        if self.eng.game:
+            # The keyboard stays centred. It gives up sizes, down to the middle
+            # one, so that the compact score fits next to it, and one size more
+            # for the large score, as long as it stays big itself.
+            sizes = [g] + [Geom(self.kb, u) for u in (24, 20, 16) if u < g.u]
+            fits = [(c, self.corner_size(w, h, kbd_top, c)) for c in sizes]
+            compact = next((c for c, s in fits if s), None)
+            large = next((c for c, s in fits if s == "L" and c.u >= 20), None)
+            if large and compact and large.u >= compact.u - 4:
+                g = large
+            elif compact:
+                g = compact
+            self.corner = self.corner_size(w, h, kbd_top, g)
         if res:
             new = res.unlocked[0] if res.unlocked else ""
             reach = self.km.reach.get(new) if len(new) == 1 else None
@@ -529,10 +577,164 @@ class App:
         self.kbd_at = (top, left, g)
         blit(scr, cv, top, left, th)
 
+    def _draw_word_popups(self, shown: list[tuple[int, str]], tx: int, cw: int,
+                          now: float) -> None:
+        """The verdict of a finished word, in the free line right above it."""
+        if not shown:
+            return
+        start, line = shown[0]
+        words = [ev for ev in self.score.events if ev.kind == "word"]
+        # only the newest one, short words would put them side by side
+        for ev in words[-1:]:
+            if now - ev.t >= WORD_SECS or not start <= ev.at < start + len(line):
+                continue
+            ink = JUDGE_INK.get(ev.text.split()[-1], I_TEXT)
+            if now - ev.t > WORD_SECS - 0.4:
+                ink = I_DIM
+            put(self.scr, TEXT_TOP - 1, tx + (ev.at - start) * cw, ev.text,
+                self.theme.attr(ink, bold=True))
+
+    @staticmethod
+    def corner_size(w: int, h: int, kbd_top: int, g: Geom | None) -> str | None:
+        """The largest score panel that fits right of a centred keyboard of size g."""
+        right = (w - g.cols) // 2 + g.cols if g else 0
+        for size in ("L", "M"):
+            cw, ch = CORNER[size]
+            if w - cw - 2 >= right + 1 and h - 1 - ch >= kbd_top:
+                return size
+        return None
+
+    def number(self, key: str, y: int, x_right: int, text: str, scale: int,
+               ink, now: float) -> None:
+        """text in the large font, right-aligned to x_right; changed digits roll.
+
+        ink(row) gives the attribute per character row.
+        """
+        st = self.rolls.setdefault(key, {})
+        n, cw = len(text), bigfont.CELL_W * scale
+        for k in [k for k in st if k >= n]:
+            del st[k]
+        for i, ch in enumerate(text):
+            pos = n - 1 - i
+            cur = st.get(pos)
+            if cur is None or cur[0] != ch:
+                st[pos] = (ch, cur[0] if cur else ch, now if cur else -9.0)
+            ch, old, since = st[pos]
+            p = (now - since) / ROLL_SECS
+            px = bigfont.pixels(ch) if p >= 1 else bigfont.roll(
+                bigfont.pixels(old), bigfont.pixels(ch), p)
+            for r, row in enumerate(bigfont.quads(px, scale)):
+                put(self.scr, y + r, x_right - (n - i) * cw, row, ink(r))
+
+    def rolling(self, now: float) -> bool:
+        return any(now - since < ROLL_SECS for st in self.rolls.values()
+                   for _, _, since in st.values())
+
+    def _draw_score(self, w: int, h: int, hint_y: int, now: float) -> None:
+        """The score in the bottom right corner next to the keyboard, large or
+        compact depending on the room, or one line under the text."""
+        scr, th, sc = self.scr, self.theme, self.score
+        shown = int(self.shown)
+        tier = sc.mult
+        tink = TIER_INK[tier]
+        if self.corner is None:
+            line = f"{shown} pts  ×{tier}  {sc.combo} combo"
+            live = [ev for ev in sc.events if ev.kind != "word" and now - ev.t < FEED_SECS]
+            # keep clear of the hint in the middle of the same line
+            room = w - (w // 2 + 12) - 1
+            if live and len(live[-1].text) + 3 + len(line) <= room:
+                line = f"{live[-1].text}   " + line
+            if len(line) <= room:
+                put(scr, hint_y, w - len(line) - 1, line, th.attr(tink, bold=True))
+            return
+        large = self.corner == "L"
+        cw, chh = CORNER[self.corner]
+        x, top = w - cw - 2, h - 1 - chh
+        if now < self.shake_until:
+            x += 1 if int(now * 40) % 2 else -1
+        right = x + cw
+        scale = 2 if large and len(str(shown)) * 6 <= cw else 1
+        self.hud_at = (top + 2, x)
+        # the newest combo, break or full combo message
+        live = [ev for ev in sc.events if ev.kind != "word" and now - ev.t < FEED_SECS]
+        if live and not self.result:
+            ev = live[-1]
+            age = now - ev.t
+            ink = {"combo": TIER_INK.get(ev.tier, I_FOCUS), "break": I_ERR}.get(
+                ev.kind, I_FINGER + int(now * 12) % 10)
+            if age > FEED_SECS - 1.0:
+                ink = I_DIM
+            put(scr, top, right - len(ev.text[:cw]), ev.text[:cw],
+                th.attr(ink, bold=True, reverse=age < 0.15))
+        flash = sc.gained and now - self.last_key < 0.35
+        label = "SCORE"
+        put(scr, top + 1, x, label, th.attr(I_DIM, bold=True))
+        if flash:
+            gain = f"+{sc.gained}"
+            put(scr, top + 1, right - len(gain), gain, th.attr(tink, bold=True))
+
+        def digit_ink(r: int) -> int:
+            if now - self.last_key < 0.12 and sc.gained:
+                return th.attr(I_FOCUS, bold=True)
+            if tier >= 4 and not self.result:
+                # a rainbow running down the digits
+                return th.attr(I_FINGER + (r + int(now * 10)) % 10, bold=True)
+            return th.attr(TIER_INK[tier] if tier > 1 and not self.result else I_TEXT,
+                           bold=True)
+
+        digits = str(shown)
+        nh = 4 * scale
+        if len(digits) * bigfont.CELL_W * scale <= cw:
+            self.number("score", top + 2, right, digits, scale, digit_ink, now)
+        else:
+            put(scr, top + 2 + nh // 2, right - len(digits), digits, th.attr(I_TEXT, bold=True))
+        y = top + 2 + nh
+        if self.result and self.final:
+            rk, new_high = self.final
+            rink = th.attr(I_FOCUS if rk == "S" else I_ACC, bold=True)
+            put(scr, top, x, f"RANK {rk}", rink)
+            tx = x
+            if large:
+                # the rank in the large font, the numbers beside it
+                put_big(scr, y, x, rk, rink)
+                tx = x + bigfont.CELL_W + 2
+            if new_high:
+                t = now - self.result_at
+                on = t >= LEVEL_SECS or int(t * 4) % 2 == 0
+                put(scr, y, tx, "HIGH SCORE!", th.attr(I_FOCUS, bold=True, reverse=on))
+            else:
+                put(scr, y, tx, f"HI {self.eng.high_score() or '-'}", th.attr(I_DIM))
+            put(scr, y + 1, tx, f"max combo {sc.max_combo}", th.attr(I_DIM))
+            return
+        if large:
+            # multiplier and combo in the large font, the bar under them
+            mul = f"x{tier}"
+            for j, ch in enumerate(mul):
+                put_big(scr, y, x + j * bigfont.CELL_W, ch, th.attr(tink, bold=True))
+            self.number("combo", y, right, str(sc.combo), 1,
+                        lambda r: th.attr(tink if sc.combo else I_DIM, bold=True), now)
+            y += 4
+            bx, bw = x, cw
+        else:
+            head = f"×{tier} {sc.combo}"
+            put(scr, y, x, f"×{tier}", th.attr(tink, bold=True, reverse=tier > 1))
+            put(scr, y, x + 3, str(sc.combo), th.attr(tink if sc.combo else I_DIM, bold=True))
+            bx = x + len(head) + 1
+            bw = right - bx
+        nt = sc.next_tier()
+        if nt is None:
+            for j in range(bw):
+                put(scr, y, bx + j, "━", th.attr(I_FINGER + (j + int(now * 12)) % 10, bold=True))
+        elif bw > 0:
+            fill = round(nt[0] / nt[1] * bw)
+            put(scr, y, bx, "━" * fill, th.attr(TIER_INK[min(4, tier + 1)], bold=True))
+            put(scr, y, bx + fill, "─" * (bw - fill), th.attr(I_OFF))
+
     def _draw_footer(self, w: int, h: int) -> None:
         scr, th = self.scr, self.theme
         if self.menu:
-            foot = " MENU  M mode  L language  G text size  S stats  +/- target  Q quit  Esc back "
+            foot = (" MENU  M mode  L lang  G size  P score  S stats"
+                    "  +/- target  Q quit  Esc back ")
             put(scr, h - 1, 0, foot, th.attr(I_FOCUS, bold=True, reverse=True))
         else:
             foot = " Esc: menu" if self.result else " Tab: new text   Esc: menu"
@@ -682,7 +884,20 @@ class App:
         if self.fx.alive:
             moving = True
         elif self.result:
-            moving = now - self.result_at < (LEVEL_SECS if self.result.unlocked else 1.2)
+            hold = LEVEL_SECS if (self.result.unlocked or (self.final and self.final[1])) else 1.2
+            moving = moving or now - self.result_at < hold
+        if self.eng.game:
+            gap = self.score.points - self.shown
+            if gap > 0.5:
+                self.shown += max(1.0, gap * min(1.0, dt * 10.0))
+                self.shown = min(self.shown, float(self.score.points))
+                moving = True
+            else:
+                self.shown = float(self.score.points)
+            if self.score.events and now - self.score.events[-1].t < FEED_SECS:
+                moving = True
+            if now < self.shake_until or self.rolling(now):
+                moving = True
         return (moving or bool(self.pressed) or now < self.err_until
                 or (bool(self.msg) and now < self.msg_until))
 
@@ -692,18 +907,28 @@ class App:
         if (les.t_start and not les.done and not self.result and not self.menu
                 and now - self.last_key > engine.IDLE_SECS):
             self.lesson = self.eng.restart(les)
+            self.reset_score()
             self.say("Break: starting the text over", 3.0)
 
     def on_char(self, ch: str) -> None:
         e, les = self.eng, self.lesson
         self.last_key = time.monotonic()
         reach = self.km.reach.get(les.expected)
+        focus = engine.unit_of(les.expected) == e.focus()
         res = e.keystroke(les, ch)
         now = time.monotonic()
         if res == "err":
             self.err_until = now + 0.18
             self.spin[1] -= 2.0
+            if e.game and self.score.miss(now):
+                self.shake_until = now + 0.3
             return
+        if e.game:
+            evs = self.score.hit(ch, now, e.target_ms, focus=focus, last=(res == "done"),
+                                 at=les.pos - 1)
+            if res == "done":
+                evs += self.score.finish(len(les.errors), now)
+            self.score_fx(evs)
         if reach:
             self.pressed[reach.pos] = now + 0.13
             left = self.kb.keys[reach.pos].hand == "L"
@@ -714,7 +939,30 @@ class App:
             self.last = (res.wpm, res.acc)
             self.result, self.result_at = res, now
             self.msg = ""
+            if e.game:
+                self.final = (game.rank(res.acc, res.wpm, e.target_wpm),
+                              e.record_score(self.score.points))
             self.celebrate(res)
+
+    def score_fx(self, events: list) -> None:
+        """Sparks at the score panel for the bigger moments."""
+        if not self.hud_at:
+            return
+        top, left = self.hud_at
+        large = self.corner == "L"
+        cw = CORNER["L" if large else "M"][0]
+        x, y = (left + cw / 2.0) * 2, (top + (4 if large else 2)) * 4
+        if large:
+            for ev in events:
+                if ev.kind == "word":
+                    self.fx.burst(x, y, 8, 22.0, (JUDGE_INK.get(ev.text.split()[-1], I_TEXT),), 0.5)
+        for ev in events:
+            if ev.kind == "combo":
+                self.fx.burst(x, y, 18 + 6 * ev.tier, 26.0, (TIER_INK[ev.tier], I_FOCUS), 0.8)
+            elif ev.kind == "full":
+                self.fx.burst(x, y, 40, 34.0, tuple(range(I_FINGER, I_FINGER + 10)), 1.1)
+            elif ev.kind == "word" and ev.text.endswith("PERFECT"):
+                self.fx.burst(x, y, 10, 18.0, (I_FOCUS,), 0.5)
 
     def next_track(self) -> None:
         e = self.eng
@@ -746,6 +994,11 @@ class App:
             return True
         elif k == "g":
             e.big_text = not e.big_text
+            return True
+        elif k == "p":
+            e.game = not e.game
+            self.say("Score " + ("on" if e.game else "off"), 2.0)
+            e.save()
             return True
         elif k == "s":
             self.stats_screen()

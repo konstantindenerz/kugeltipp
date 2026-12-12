@@ -70,3 +70,28 @@ def cells(ch: str, underline: bool = False) -> tuple[str, ...] | None:
                       | px(2 * cx, 2 * cy + 1) << 2 | px(2 * cx + 1, 2 * cy + 1) << 3]
                 for cx in range(CELL_W))
         for cy in range(CELL_H))
+
+
+def pixels(ch: str) -> list[list[int]]:
+    """Eight rows of six pixels, the last column the gap to the next glyph."""
+    cols = GLYPHS.get(ch, GLYPHS[" "])
+    return [[(cols[x] >> y) & 1 if x < 5 else 0 for x in range(6)] for y in range(8)]
+
+
+def roll(old: list[list[int]], new: list[list[int]], p: float) -> list[list[int]]:
+    """old moving up out of the cell and new coming in from below, p from 0 to 1."""
+    off = max(0, min(8, int(p * 8)))
+    return old[off:] + new[:off]
+
+
+def quads(px: list[list[int]], scale: int = 1) -> list[str]:
+    """Pixel rows as quadrant characters, each pixel scale x scale quadrants."""
+    big = [[v for v in row for _ in range(scale)] for row in px for _ in range(scale)]
+    out = []
+    for cy in range(0, len(big), 2):
+        top, bot = big[cy], big[cy + 1] if cy + 1 < len(big) else [0] * len(big[cy])
+        out.append("".join(
+            _QUAD[top[x] | (top[x + 1] if x + 1 < len(top) else 0) << 1
+                  | bot[x] << 2 | (bot[x + 1] if x + 1 < len(bot) else 0) << 3]
+            for x in range(0, len(top), 2)))
+    return out

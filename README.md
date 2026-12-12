@@ -51,7 +51,7 @@ somewhat more. In a smaller terminal you get the text only.
 |-----|---|
 | `Tab` | new text |
 | `Space` | continue after a lesson (`Enter` and `Tab` work too) |
-| `Esc` | menu: `M` mode, `L` language, `G` text size, `S` stats, `+`/`-` target speed, `Q` quit |
+| `Esc` | menu: `M` mode, `L` language, `G` text size, `P` score on/off, `S` stats, `+`/`-` target speed, `Q` quit |
 
 There are no Ctrl shortcuts. With home row mods they fire by accident while
 you are still learning.
@@ -124,6 +124,16 @@ After every lesson you see speed, accuracy, the keys you missed and what you
 typed instead, and what the next level still needs. Letters are ignored on that screen so you do not skip
 it by typing on. The header shows the level, today's practice time against the
 daily goal and your streak.
+
+In the bottom right corner runs an arcade score: a point per key, double on
+the focus key, +10 for a word without a mistake with a verdict on its speed
+(PERFECT, GREAT, GOOD, OK) shown right above the word, a multiplier that
+climbs with the combo and drops on the next mistake, and a rank per lesson and
+a high score per language and mode. `Esc` `P` switches it off; the choice is
+remembered. The keyboard stays centred and the score takes the room next to
+it: compact on a small screen like the clockwork uConsole, at double size with
+more sparks on a large one, and one line under the text where the corner is
+taken.
 
 Progress is stored per keyboard in `~/.local/share/kugeltipp/stats/`.
 

@@ -88,6 +88,29 @@ flashed.
   keyboard, the new key blinking.
 - Smaller sparks for a key learned for the first time and for a new best.
 
+## Arcade score
+
+- Optional, on by default, switched in the menu and remembered.
+- A point per correct key, two on the focus key, times a multiplier: x2 from a
+  combo of 10, x3 from 25, x4 from 50. A mistake ends the combo.
+- A word without a mistake gives 10 times the multiplier and a verdict on its
+  speed against the target: PERFECT, GREAT, GOOD, OK.
+- A lesson without a mistake is a FULL COMBO, 50 extra. After each lesson a
+  rank (S, A, B, C from accuracy and speed) and the high score per language
+  and mode.
+- Shown compact in the bottom right corner, next to the centred keyboard: the
+  score in the large font, rolling up, the multiplier and combo with a bar to
+  the next multiplier, and one line for combo, break and full combo messages.
+  The verdict of a word appears in the free line right above that word.
+- The size follows the room: a compact panel (12 columns), a large one with
+  the score at double size, multiplier and combo in the large font and more
+  sparks (24 columns), or one line under the text. Digits roll to their next
+  value; at x4 a rainbow runs through them.
+- The keyboard stays centred. It gives up sizes so the compact score fits,
+  but not below the middle size, and one size more for the large score while
+  it stays big. It has to work on a clockwork uConsole (about 117x27).
+- A restart after a break or a new text starts the score from 0.
+
 ## Screen
 
 - Two text sizes: a large 5x7 pixel font, and the normal terminal font.

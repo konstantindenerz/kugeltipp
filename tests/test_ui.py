@@ -186,6 +186,124 @@ class Idle(unittest.TestCase):
         self.assertEqual(app.lesson.pos, 0)
 
 
+class Arcade(unittest.TestCase):
+    def app(self, cols=150, rows=45):
+        eng, km = setup("keyball39")
+        return ui.App(FakeScreen(cols, rows, iter(())), eng, km)
+
+    def type_lesson(self, app):
+        for ch in app.lesson.text:
+            app.on_char(ch)
+
+    def test_panel_next_to_the_keyboard(self):
+        app = self.app()
+        app.draw()
+        self.assertIsNotNone(app.hud_at)
+        top, left, g = app.kbd_at
+        self.assertGreaterEqual(app.hud_at[1], left + g.cols)
+        self.assertIn("SCORE", app.scr.text())
+        self.type_lesson(app)
+        self.assertGreater(app.score.points, len(app.lesson.text))
+        self.assertIn(app.final[0], "SABC")
+        self.assertEqual(app.eng.high_score(), app.score.points)
+        app.draw()
+        self.assertIn("RANK", app.scr.text())
+
+    def test_one_line_when_there_is_no_room(self):
+        app = self.app(128, 38)
+        self.type_lesson(app)
+        app.new_lesson()
+        for ch in app.lesson.text[:8]:
+            app.on_char(ch)
+        app.draw()
+        self.assertIsNone(app.hud_at)
+        self.assertIn("pts", app.scr.text())
+
+    def test_uconsole(self):
+        # a clockwork uConsole shows about 117x27: keyboard centred, score in the corner
+        app = self.app(117, 27)
+        for ch in app.lesson.text[:8]:
+            app.on_char(ch)
+        app.draw()
+        top, left, g = app.kbd_at
+        self.assertEqual(left, (117 - g.cols) // 2)
+        self.assertIsNotNone(app.hud_at)
+        self.assertGreater(app.hud_at[1], left + g.cols)
+        self.assertIn("SCORE", app.scr.text())
+
+    def test_keyboard_stays_centred_and_big_enough(self):
+        for cols, rows in ((80, 24), (128, 38), (150, 45), (200, 50)):
+            app = self.app(cols, rows)
+            app.draw()
+            top, left, g = app.kbd_at
+            self.assertEqual(left, (cols - g.cols) // 2, cols)
+            full = ui.Geom.fit(app.kb, cols, rows - top)
+            self.assertTrue(g.u == full.u or g.u >= 16, cols)
+
+    def test_word_verdict_above_the_word(self):
+        app = self.app()
+        text = app.lesson.text
+        first = text.index(" ")
+        for ch in text[:first + 1]:
+            app.on_char(ch)
+        app.draw()
+        row = app.scr.text().splitlines()[ui.TEXT_TOP - 1]
+        self.assertRegex(row, r"\+10 (PERFECT|GREAT|GOOD|OK)")
+
+    def test_score_size_follows_the_room(self):
+        for cols, rows, size in ((100, 30, None), (117, 27, "M"), (140, 40, "M"),
+                                 (200, 50, "L"), (240, 60, "L")):
+            app = self.app(cols, rows)
+            for ch in app.lesson.text[:8]:
+                app.on_char(ch)
+            app.draw()
+            self.assertEqual(app.corner, size, (cols, rows))
+            top, left, g = app.kbd_at
+            self.assertEqual(left, (cols - g.cols) // 2)
+
+    def test_large_result_stays_off_the_footer(self):
+        app = self.app(200, 50)
+        self.type_lesson(app)
+        app.draw()
+        lines = app.scr.text().splitlines()
+        self.assertIn("RANK", app.scr.text())
+        self.assertIn("max combo", app.scr.text())
+        self.assertIn(f"{app.kb.title} · {app.km.source}", lines[-1])
+
+    def test_switch_off_in_the_menu_and_remember(self):
+        app = self.app()
+        app.menu = True
+        self.assertTrue(app.menu_key("p"))
+        self.assertFalse(app.eng.game)
+        for ch in app.lesson.text[:5]:
+            app.on_char(ch)
+        app.draw()
+        text = app.scr.text()
+        self.assertNotIn("SCORE", text)
+        self.assertNotIn("pts", text)
+        self.assertEqual(app.score.points, 0)
+        self.assertFalse(engine.Engine(app.eng.reachable, app.eng.path).game)
+
+    def test_result_screen_keeps_animating(self):
+        app = self.app()
+        self.type_lesson(app)
+        app.fx.clear()
+        app.score.events.clear()
+        app.pressed, app.err_until, app.msg = {}, 0.0, ""
+        app.rolls.clear()
+        app.shown = app.score.points
+        app.spin = [0.0, 0.0]
+        self.assertTrue(app.animate(0.01))
+
+    def test_restart_and_new_text_reset_the_score(self):
+        app = self.app()
+        for ch in app.lesson.text[:5]:
+            app.on_char(ch)
+        self.assertGreater(app.score.points, 0)
+        app.check_idle(app.last_key + engine.IDLE_SECS + 1)
+        self.assertEqual(app.score.points, 0)
+
+
 class Geometry(unittest.TestCase):
     def test_keys_stay_on_the_canvas(self):
         for name in keyboards.names():

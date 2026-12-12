@@ -220,6 +220,9 @@ class Engine:
         self.goal_min = 10
         self.days: dict[str, dict] = {}
         self.best: dict[str, float] = {}
+        # arcade score: on or off, and the high score per language and mode
+        self.game = True
+        self.score_best: dict[str, int] = {}
         self._words: dict[str, Words] = {}
         self._chains: dict[tuple[str, str], list[str]] = {}
         self.load()
@@ -250,14 +253,17 @@ class Engine:
                                   "chars": int(v.get("chars", 0))}
                          for k, v in d.get("days", {}).items()}
             self.best = {str(k): float(v) for k, v in d.get("best", {}).items()}
+            self.game = bool(d.get("game", True))
+            self.score_best = {str(k): int(v) for k, v in d.get("score_best", {}).items()}
         except (TypeError, ValueError, AttributeError):
             self.stats, self.unlocked, self.history = {}, {}, []
-            self.days, self.best = {}, {}
+            self.days, self.best, self.score_best = {}, {}, {}
 
     def save(self) -> None:
         d = {"version": 1, "lang": self.lang, "track": self.track,
              "target_wpm": self.target_wpm, "big_text": self.big_text,
              "goal_min": self.goal_min, "days": self.days, "best": self.best,
+             "game": self.game, "score_best": self.score_best,
              "stats": {u: vars(s) for u, s in self.stats.items()},
              "unlocked": self.unlocked, "history": self.history[-500:]}
         config.write_json(self.path, d)
@@ -355,6 +361,18 @@ class Engine:
                                   if x.get("lang") == self.lang and x.get("track") == self.track
                                   and x.get("acc", 0.0) >= RECORD_ACC), default=0.0)
         return self.best[key]
+
+    def high_score(self) -> int:
+        return self.score_best.get(self._key(), 0)
+
+    def record_score(self, points: int) -> bool:
+        """Keep points if they beat the high score. True when they beat an earlier one."""
+        old = self.high_score()
+        if points <= old:
+            return False
+        self.score_best[self._key()] = points
+        self.save()
+        return old > 0
 
     def today(self, today: date | None = None) -> tuple[float, int]:
         """(seconds practised, lessons) of the day."""
