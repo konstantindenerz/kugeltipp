@@ -127,7 +127,9 @@ flashed.
 
 - Python standard library only, no dependencies.
 - Linux first. Reading the keymap uses hidraw; everything else is portable.
-- Progress is stored per keyboard, as plain JSON in the XDG directories.
+- Progress is stored per keyboard as plain JSON under the config directory,
+  one file per computer, so the folder can be synced with git without
+  conflicts. Loading merges the files of all computers.
 - A plugged in keyboard wins over the remembered one; with several plugged in
   the remembered one is taken. The letter layout is remembered per keyboard.
   The menu switches to the next keyboard.

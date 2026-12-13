@@ -136,7 +136,23 @@ it: compact on a small screen like the clockwork uConsole, at double size with
 more sparks on a large one, and one line under the text where the corner is
 taken.
 
-Progress is stored per keyboard in `~/.local/share/kugeltipp/stats/`.
+Progress is stored per keyboard, see below.
+
+## Several computers
+
+Everything kugeltipp keeps is in `~/.config/kugeltipp`: the settings, the
+keymaps read from your keyboards, and the progress under
+`progress/<profile>/<computer>.json`, where the profile is the keyboard, plus
+the layout for a built-in keymap. Put that folder in git with your other
+dotfiles to train on more than one computer.
+
+Each computer writes only its own file, so pulling and pushing never
+conflicts. On start kugeltipp merges the files of all computers: levels, bests
+and high scores take the highest value, the lesson history is combined, and
+the settings come from the computer that saved last. The computer name is the
+host name, on macOS the local host name; set `KUGELTIPP_MACHINE` to choose
+another. Progress from before this, in `~/.local/share/kugeltipp/stats/`, is
+copied over on the first run.
 
 The requirements are written down in [docs/spec.md](docs/spec.md), the reasons
 behind a few choices in [docs/decisions](docs/decisions).

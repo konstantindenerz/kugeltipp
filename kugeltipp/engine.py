@@ -1,6 +1,7 @@
 """What to practise next: per key statistics, unlocking, lesson text."""
 from __future__ import annotations
 
+import glob
 import json
 import math
 import os
@@ -205,6 +206,59 @@ class Result:
     goal_reached: bool = False
 
 
+def merge(docs: list[dict]) -> dict:
+    """Progress from several computers as one.
+
+    Settings come from the file saved last. Levels, bests and high scores take
+    the highest value, the lesson history is the union, a day takes the larger
+    count, and each key the statistics with the most hits behind them.
+    """
+    docs = sorted(docs, key=lambda d: d.get("saved_at", 0) if isinstance(
+        d.get("saved_at", 0), (int, float)) else 0)
+    out = dict(docs[-1])
+    if len(docs) == 1:
+        return out
+
+    def dicts(key: str) -> list[dict]:
+        return [d[key] for d in docs if isinstance(d.get(key), dict)]
+
+    for key in ("unlocked", "best", "score_best"):
+        m: dict = {}
+        for part in dicts(key):
+            for k, v in part.items():
+                if isinstance(v, (int, float)):
+                    m[k] = max(m.get(k, v), v)
+        out[key] = m
+    stats: dict = {}
+    for part in dicts("stats"):
+        for u, s in part.items():
+            if isinstance(s, dict) and s.get("hits", 0) >= stats.get(u, {}).get("hits", -1):
+                stats[u] = s
+    out["stats"] = stats
+    days: dict = {}
+    for part in dicts("days"):
+        for day, v in part.items():
+            if not isinstance(v, dict):
+                continue
+            cur = days.setdefault(day, {})
+            for k, n in v.items():
+                if isinstance(n, (int, float)):
+                    cur[k] = max(cur.get(k, n), n)
+    out["days"] = days
+    seen, hist = set(), []
+    for d in docs:
+        for x in d.get("history", []) if isinstance(d.get("history"), list) else []:
+            if not isinstance(x, dict):
+                continue
+            key = (x.get("t"), x.get("lang"), x.get("track"), x.get("wpm"))
+            if key not in seen:
+                seen.add(key)
+                hist.append(x)
+    hist.sort(key=lambda x: x.get("t", 0) if isinstance(x.get("t", 0), (int, float)) else 0)
+    out["history"] = hist
+    return out
+
+
 class Engine:
     def __init__(self, reachable: set[str], path: str, seed: int | None = None):
         self.reachable = set(reachable)
@@ -228,11 +282,20 @@ class Engine:
         self.load()
 
     def load(self) -> None:
-        try:
-            with open(self.path, encoding="utf-8") as f:
-                d = json.load(f)
-        except (OSError, ValueError):
+        docs = []
+        # this computer's file and those of the others in the same profile
+        for path in sorted(set(glob.glob(os.path.join(os.path.dirname(self.path), "*.json"))
+                               + [self.path])):
+            try:
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f)
+            except (OSError, ValueError):
+                continue
+            if isinstance(d, dict):
+                docs.append(d)
+        if not docs:
             return
+        d = merge(docs)
         try:
             self.stats = {u: KeyStat(**s) for u, s in d.get("stats", {}).items()}
             for u, s in d.get("stats", {}).items():
@@ -260,7 +323,8 @@ class Engine:
             self.days, self.best, self.score_best = {}, {}, {}
 
     def save(self) -> None:
-        d = {"version": 1, "lang": self.lang, "track": self.track,
+        d = {"version": 1, "saved_at": round(time.time(), 1),
+             "lang": self.lang, "track": self.track,
              "target_wpm": self.target_wpm, "big_text": self.big_text,
              "goal_min": self.goal_min, "days": self.days, "best": self.best,
              "game": self.game, "score_best": self.score_best,

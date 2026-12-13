@@ -149,6 +149,35 @@ class EngineTest(unittest.TestCase):
         self.eng.keystroke(les, "b", 1.0 + engine.IDLE_SECS + 0.1)
         self.assertEqual(self.eng.stats["b"].ms, 0.0)
 
+    def test_progress_of_two_computers_is_merged(self):
+        folder = tempfile.mkdtemp()
+        desk, pocket = os.path.join(folder, "desk.json"), os.path.join(folder, "pocket.json")
+        a = engine.Engine(self.reach, desk, seed=1)
+        a.unlocked["en/letters"] = 9
+        a.stats["e"] = engine.KeyStat(ms=200.0, hits=50)
+        a.history = [{"t": 1, "wpm": 30.0, "lang": "en", "track": "letters"}]
+        a.days = {"2026-01-01": {"secs": 100.0, "lessons": 2, "chars": 300}}
+        a.score_best["en/letters"] = 500
+        a.save()
+        b = engine.Engine(self.reach, pocket, seed=2)
+        self.assertEqual(b.unlocked["en/letters"], 9)
+        b.unlocked["en/letters"] = 8
+        b.stats["e"] = engine.KeyStat(ms=300.0, hits=40)
+        b.stats["t"] = engine.KeyStat(ms=250.0, hits=20)
+        b.history.append({"t": 2, "wpm": 35.0, "lang": "en", "track": "letters"})
+        b.score_best["en/letters"] = 700
+        b.target_wpm = 40
+        b.save()
+        c = engine.Engine(self.reach, desk, seed=3)
+        self.assertEqual(c.unlocked["en/letters"], 9)
+        self.assertEqual(c.stats["e"].hits, 50)
+        self.assertEqual(c.stats["t"].hits, 20)
+        self.assertEqual([x["t"] for x in c.history], [1, 2])
+        self.assertEqual(c.score_best["en/letters"], 700)
+        self.assertEqual(c.days["2026-01-01"]["secs"], 100.0)
+        # settings follow the file saved last
+        self.assertEqual(c.target_wpm, 40)
+
     def test_word_lists_are_clean(self):
         unwanted = {"satan", "teufel", "hölle", "hitler", "töten", "mord", "sex", "drogen",
                     "kill", "murder", "damn", "devil", "gun", "drugs", "bastard"}
