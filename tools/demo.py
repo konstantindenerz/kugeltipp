@@ -73,7 +73,18 @@ class Autopilot:
         yield from self.type(22)
         yield "\x1b", 0.8
         yield "s", 3.0
-        yield "x", 0.3
+        yield "x", 0.6
+        # numbers live on a layer: the drawing switches and the layer key lights up
+        yield "\x1b", 0.6
+        yield "m", 1.0
+        digits = 0
+        for key, pause in self.type():
+            if key.isdigit():
+                digits += 1
+                pause += 0.25
+            yield key, pause
+            if digits >= 14:
+                break
         # keep going until the recording stops, so it never ends on a shell prompt
         while True:
             yield from self.type()
