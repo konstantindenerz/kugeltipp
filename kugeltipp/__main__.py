@@ -8,20 +8,52 @@ from . import config, engine, keyboards, keymap, layouts, via
 from . import keycodes as kc
 
 
+def connected(use_usb: bool) -> list[keyboards.Keyboard]:
+    """Known keyboards that are plugged in, each once."""
+    out: list[keyboards.Keyboard] = []
+    if use_usb:
+        for dev in via.find_devices():
+            kb = keyboards.by_usb(dev.vid, dev.pid)
+            if kb and kb.name not in [k.name for k in out]:
+                out.append(kb)
+    return out
+
+
 def pick_keyboard(arg: str | None, cfg: dict, use_usb: bool) -> keyboards.Keyboard:
+    """--keyboard, else a plugged in keyboard (the remembered one first), else
+    the remembered one, else a plain 60% board."""
     if arg:
         return keyboards.load(arg)
+    plugged = connected(use_usb)
+    for kb in plugged:
+        if kb.name == cfg.get("keyboard"):
+            return kb
+    if plugged:
+        return plugged[0]
     if cfg.get("keyboard"):
         try:
             return keyboards.load(cfg["keyboard"])
         except keyboards.KeyboardError:
             pass
-    if use_usb:
-        for dev in via.find_devices():
-            kb = keyboards.by_usb(dev.vid, dev.pid)
-            if kb:
-                return kb
     return keyboards.load("ansi-60")
+
+
+def layout_for(kb: keyboards.Keyboard, arg: str | None, cfg: dict) -> str:
+    """The letter layout for kb: --layout, else the one remembered for kb."""
+    layout = arg or (cfg.get("layouts") or {}).get(kb.name) or cfg.get("layout")
+    return layout if layout in layouts.LAYOUTS else "qwerty"
+
+
+def session(kb: keyboards.Keyboard, cfg: dict, args) -> tuple[keymap.Keymap, engine.Engine]:
+    """Keymap and progress of one keyboard."""
+    layout = layout_for(kb, args.layout, cfg)
+    host = args.host or cfg.get("host") or keymap.detect_host()
+    if args.layout:
+        km = keymap.Keymap.builtin(kb, layout, host)
+    else:
+        km = keymap.load(kb, layout, not args.no_usb, host)
+    profile = kb.name if km.source != "builtin" else f"{kb.name}-{layout}"
+    return km, engine.Engine(set(km.reach), config.stats_file(profile))
 
 
 def list_keyboards() -> None:
@@ -92,24 +124,22 @@ def main(argv: list[str] | None = None) -> int:
     cfg = config.load()
     try:
         kb = pick_keyboard(args.keyboard, cfg, not args.no_usb)
-        layout = args.layout or cfg.get("layout")
-        if layout not in layouts.LAYOUTS:
-            layout = "qwerty"
-        host = args.host or cfg.get("host") or keymap.detect_host()
-        if args.layout:
-            km = keymap.Keymap.builtin(kb, layout, host)
-        else:
-            km = keymap.load(kb, layout, not args.no_usb, host)
+        km, eng = session(kb, cfg, args)
     except (keyboards.KeyboardError, keymap.KeymapError) as e:
         print(f"kugeltipp: {e}", file=sys.stderr)
         return 1
 
-    # also remember a keyboard that was found on USB, for runs without it
-    if args.keyboard or args.layout or args.host or (km.source == "usb" and not cfg):
-        cfg.update(keyboard=args.keyboard or cfg.get("keyboard") or kb.name, layout=layout)
+    # remember the choice, and a keyboard found on USB for runs without it
+    if args.keyboard or args.layout or args.host or km.source == "usb":
+        new = dict(cfg)
+        new["keyboard"] = args.keyboard or kb.name
+        if args.layout:
+            new["layouts"] = {**(cfg.get("layouts") or {}), kb.name: args.layout}
         if args.host:
-            cfg["host"] = args.host
-        config.save(cfg)
+            new["host"] = args.host
+        if new != cfg:
+            cfg = new
+            config.save(cfg)
 
     if args.command == "keymap":
         print(km.dump())
@@ -117,8 +147,6 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nnote: {km.error}", file=sys.stderr)
         return 0
 
-    profile = kb.name if km.source != "builtin" else f"{kb.name}-{layout}"
-    eng = engine.Engine(set(km.reach), config.stats_file(profile))
     if args.lang:
         eng.lang = args.lang
     if args.track:

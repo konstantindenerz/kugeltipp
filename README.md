@@ -22,8 +22,9 @@ python3 -m kugeltipp
 
 or `uv run kugeltipp`, or `pip install .` and then `kugeltipp`.
 
-A connected keyboard with a known definition is picked up automatically.
-Otherwise say what you have:
+A connected keyboard with a known definition is picked up automatically; with
+several plugged in, the one used last wins, and `Esc` `K` switches to the next.
+Without one, say what you have:
 
 ```
 kugeltipp --keyboard sweep
@@ -31,7 +32,7 @@ kugeltipp --keyboard iso-100 --host de
 kugeltipp --keyboard ansi-60 --layout colemak-dh
 ```
 
-The choice is remembered. Other commands:
+The keyboard and its layout are remembered. Other commands:
 
 ```
 kugeltipp keyboards     known keyboards and what is plugged in

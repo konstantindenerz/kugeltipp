@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from kugeltipp import __main__ as cli
-from kugeltipp import config
+from kugeltipp import config, keyboards
 
 
 class Cli(unittest.TestCase):
@@ -35,7 +35,7 @@ class Cli(unittest.TestCase):
 
     def test_choice_is_remembered(self):
         self.run_cli("keymap", "--no-usb", "--keyboard", "ansi-60", "--layout", "dvorak")
-        self.assertEqual(config.load()["layout"], "dvorak")
+        self.assertEqual(config.load()["layouts"], {"ansi-60": "dvorak"})
         code, out = self.run_cli("keymap", "--no-usb", "--host", "us")
         self.assertIn("ANSI 60%", out)
         self.assertIn("a   o   e   u", out)
@@ -46,6 +46,13 @@ class Cli(unittest.TestCase):
         self.assertIn("Letters: level 1", out)
         code, out = self.run_cli("keyboards")
         self.assertIn("keyball39", out)
+
+    def test_layout_is_remembered_per_keyboard(self):
+        self.run_cli("keymap", "--no-usb", "--keyboard", "ansi-60", "--layout", "dvorak")
+        self.run_cli("keymap", "--no-usb", "--keyboard", "sweep", "--layout", "colemak")
+        self.assertEqual(config.load()["layouts"], {"ansi-60": "dvorak", "sweep": "colemak"})
+        code, out = self.run_cli("keymap", "--no-usb", "--keyboard", "ansi-60", "--host", "us")
+        self.assertIn("a   o   e   u", out)
 
     def test_unknown_keyboard(self):
         code, _ = self.run_cli("keymap", "--keyboard", "typewriter")
