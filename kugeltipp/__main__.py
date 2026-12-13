@@ -38,6 +38,40 @@ def pick_keyboard(arg: str | None, cfg: dict, use_usb: bool) -> keyboards.Keyboa
     return keyboards.load("ansi-60")
 
 
+def next_keyboard(current: str, cfg: dict,
+                  use_usb: bool) -> tuple[str, keyboards.Keyboard]:
+    """The keyboard after the one named current, and how to load it again:
+    plugged in ones first, then the remembered one (maybe a file), then all
+    known ones. Each keyboard comes once."""
+    cycle: list[tuple[str, keyboards.Keyboard]] = []
+    for src in [k.name for k in connected(use_usb)] + [cfg.get("keyboard") or ""] \
+            + keyboards.names():
+        if not src:
+            continue
+        try:
+            kb = keyboards.load(src)
+        except keyboards.KeyboardError:
+            continue
+        if kb.name not in [k.name for _, k in cycle]:
+            cycle.append((src, kb))
+    names = [k.name for _, k in cycle]
+    if current not in names:
+        return cycle[0]
+    return cycle[(names.index(current) + 1) % len(cycle)]
+
+
+def apply_args(eng: engine.Engine, args) -> None:
+    """Settings given on the command line, for every keyboard of this run."""
+    if args.lang:
+        eng.lang = args.lang
+    if args.track:
+        eng.track = args.track
+    if args.target:
+        eng.target_wpm = max(10, min(120, args.target))
+    if args.goal:
+        eng.goal_min = max(1, min(240, args.goal))
+
+
 def layout_for(kb: keyboards.Keyboard, arg: str | None, cfg: dict) -> str:
     """The letter layout for kb: --layout, else the one remembered for kb."""
     layout = arg or (cfg.get("layouts") or {}).get(kb.name) or cfg.get("layout")
@@ -147,14 +181,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nnote: {km.error}", file=sys.stderr)
         return 0
 
-    if args.lang:
-        eng.lang = args.lang
-    if args.track:
-        eng.track = args.track
-    if args.target:
-        eng.target_wpm = max(10, min(120, args.target))
-    if args.goal:
-        eng.goal_min = max(1, min(240, args.goal))
+    apply_args(eng, args)
 
     if args.command == "stats":
         print_stats(eng)
@@ -164,7 +191,18 @@ def main(argv: list[str] | None = None) -> int:
         print("kugeltipp needs a terminal.", file=sys.stderr)
         return 1
     from . import ui
-    ui.run(eng, km)
+    # K in the menu switches to the next keyboard; the others come back here
+    while ui.run(eng, km) == "keyboard":
+        try:
+            src, kb = next_keyboard(kb.name, cfg, not args.no_usb)
+            args.layout = None
+            km, eng = session(kb, cfg, args)
+        except (keyboards.KeyboardError, keymap.KeymapError) as e:
+            print(f"kugeltipp: {e}", file=sys.stderr)
+            return 1
+        apply_args(eng, args)
+        cfg["keyboard"] = src
+        config.save(cfg)
     return 0
 
 

@@ -52,7 +52,7 @@ somewhat more. In a smaller terminal you get the text only.
 |-----|---|
 | `Tab` | new text |
 | `Space` | continue after a lesson (`Enter` and `Tab` work too) |
-| `Esc` | menu: `M` mode, `L` language, `G` text size, `P` score on/off, `S` stats, `+`/`-` target speed, `Q` quit |
+| `Esc` | menu: `M` mode, `L` language, `G` text size, `K` next keyboard, `P` score on/off, `S` stats, `+`/`-` target speed, `Q` quit |
 
 There are no Ctrl shortcuts. With home row mods they fire by accident while
 you are still learning.

@@ -54,6 +54,63 @@ class Cli(unittest.TestCase):
         code, out = self.run_cli("keymap", "--no-usb", "--keyboard", "ansi-60", "--host", "us")
         self.assertIn("a   o   e   u", out)
 
+    def test_plugged_in_keyboard_wins(self):
+        sweep, corne = keyboards.load("sweep"), keyboards.load("corne")
+        cfg = {"keyboard": "planck"}
+        with mock.patch.object(cli, "connected", return_value=[sweep, corne]):
+            self.assertEqual(cli.pick_keyboard(None, cfg, True).name, "sweep")
+            self.assertEqual(cli.pick_keyboard(None, {"keyboard": "corne"}, True).name, "corne")
+            self.assertEqual(cli.next_keyboard("sweep", cfg, True)[1].name, "corne")
+            self.assertEqual(cli.next_keyboard("corne", cfg, True)[1].name, "planck")
+        with mock.patch.object(cli, "connected", return_value=[]):
+            self.assertEqual(cli.pick_keyboard(None, cfg, True).name, "planck")
+            self.assertEqual(cli.pick_keyboard("corne", cfg, True).name, "corne")
+
+    def test_k_switches_keyboard(self):
+        seen = []
+
+        def fake_run(eng, km):
+            seen.append(km.kb.name)
+            # options from the command line hold for every keyboard
+            self.assertEqual((eng.lang, eng.track, eng.target_wpm), ("de", "numbers", 55))
+            return "keyboard" if len(seen) < 3 else None
+
+        class Terminal(io.StringIO):
+            def isatty(self):
+                return True
+
+        from kugeltipp import ui
+        with mock.patch.object(ui, "run", fake_run), \
+                contextlib.redirect_stdout(Terminal()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main(["--no-usb", "--keyboard", "sweep", "--lang", "de",
+                             "--track", "numbers", "--target", "55"])
+        self.assertEqual(code, 0)
+        self.assertEqual(seen[0], "sweep")
+        self.assertEqual(len(set(seen)), 3)
+        self.assertEqual(config.load()["keyboard"], seen[-1])
+
+    def test_k_keeps_a_keyboard_file(self):
+        mine = os.path.join(tempfile.mkdtemp(), "mine.json")
+        with open(os.path.join(keyboards.BUNDLED, "sweep.json")) as f:
+            data = f.read()
+        with open(mine, "w") as f:
+            f.write(data.replace('"Ferris Sweep"', '"My Sweep"'))
+        cfg = {"keyboard": mine}
+        mine_kb = keyboards.load(mine)
+        with mock.patch.object(cli, "connected", return_value=[]):
+            seen, cur = [], mine_kb.name
+            for _ in range(len(keyboards.names()) + 2):
+                src, kb = cli.next_keyboard(cur, cfg, False)
+                seen.append(kb.name)
+                keyboards.load(src)
+                cur = kb.name
+        # the bundled ones and the file one, each once per round, all loadable
+        n = len(keyboards.names()) + 1
+        self.assertEqual(len(set(seen)), n)
+        self.assertEqual(seen[n], seen[0])
+        self.assertIn(mine_kb.name, seen)
+
     def test_unknown_keyboard(self):
         code, _ = self.run_cli("keymap", "--keyboard", "typewriter")
         self.assertEqual(code, 1)

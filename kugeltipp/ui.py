@@ -242,6 +242,8 @@ class App:
         self.err_until = 0.0
         self.menu = False
         self.menu_since = 0.0
+        # set when the menu asks for another keyboard, returned by run()
+        self.leave = None
         self.kbd = KeyboardView(self.kb)
         self.kbd_stats = KeyboardView(self.kb)
         # (top, left, Geom) of the keyboard drawing on screen
@@ -733,7 +735,7 @@ class App:
     def _draw_footer(self, w: int, h: int) -> None:
         scr, th = self.scr, self.theme
         if self.menu:
-            foot = (" MENU  M mode  L lang  G size  P score  S stats"
+            foot = (" MENU  M mode  L lang  G size  K keyboard  P score  S stats"
                     "  +/- target  Q quit  Esc back ")
             put(scr, h - 1, 0, foot, th.attr(I_FOCUS, bold=True, reverse=True))
         else:
@@ -982,6 +984,9 @@ class App:
         k = k.lower() if isinstance(k, str) else k
         if k == "q":
             return False
+        if k == "k":
+            self.leave = "keyboard"
+            return False
         if k == "m":
             self.next_track()
         elif k == "l":
@@ -1018,7 +1023,8 @@ class App:
         self.new_lesson()
         return True
 
-    def run(self) -> None:
+    def run(self) -> str | None:
+        """Until Q; returns "keyboard" when K asked for the next keyboard."""
         scr = self.scr
         curses.raw()
         curses.noecho()
@@ -1065,9 +1071,10 @@ class App:
                 self.on_char(k)
                 busy = True
         self.eng.save()
+        return self.leave
 
 
-def run(eng: engine.Engine, keymap: Keymap) -> None:
+def run(eng: engine.Engine, keymap: Keymap) -> str | None:
     locale.setlocale(locale.LC_ALL, "")
     curses.set_escdelay(25)
-    curses.wrapper(lambda scr: App(scr, eng, keymap).run())
+    return curses.wrapper(lambda scr: App(scr, eng, keymap).run())
