@@ -111,6 +111,17 @@ flashed.
   it stays big. It has to work on a clockwork uConsole (about 117x27).
 - A restart after a break or a new text starts the score from 0.
 
+## Zen
+
+- A mode that hides everything that can distract. Switched in the menu and
+  remembered.
+- Only the text is shown, centred on the screen, in the chosen text size. No
+  header, no keyboard, no finger hint, no score, no effects, no footer.
+- What typing needs stays: the cursor, the mark on a wrong key, the note that
+  a character is not on the keymap, and the menu line while the menu is open.
+- After a lesson one quiet line: speed, accuracy, and a newly unlocked key.
+- Learning goes on as usual. The arcade score is not counted in zen.
+
 ## Screen
 
 - Two text sizes: a large 5x7 pixel font, and the normal terminal font.
@@ -120,7 +131,7 @@ flashed.
 
 ## Controls
 
-- Tab for a new text, Esc for the menu.
+- Tab for a new text, Esc for the menu. Zen is `Z` in the menu.
 - No Ctrl shortcuts. With home row mods they get triggered by accident.
 
 ## Technical

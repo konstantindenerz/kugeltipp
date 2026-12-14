@@ -52,7 +52,7 @@ somewhat more. In a smaller terminal you get the text only.
 |-----|---|
 | `Tab` | new text |
 | `Space` | continue after a lesson (`Enter` and `Tab` work too) |
-| `Esc` | menu: `M` mode, `L` language, `G` text size, `K` next keyboard, `P` score on/off, `S` stats, `+`/`-` target speed, `Q` quit |
+| `Esc` | menu: `M` mode, `L` language, `G` text size, `K` next keyboard, `P` score on/off, `Z` zen, `S` stats, `+`/`-` target speed, `Q` quit |
 
 There are no Ctrl shortcuts. With home row mods they fire by accident while
 you are still learning.
@@ -135,6 +135,12 @@ remembered. The keyboard stays centred and the score takes the room next to
 it: compact on a small screen like the clockwork uConsole, at double size with
 more sparks on a large one, and one line under the text where the corner is
 taken.
+
+`Esc` `Z` is zen mode: only the text, in the middle of the screen. Header,
+keyboard, finger hint, score, effects and footer are gone, and a lesson ends
+with one line for speed and accuracy. No arcade score is counted meanwhile;
+keys, levels and the daily time are tracked as always. `Esc` `Z` again brings
+everything back. This is remembered too.
 
 Progress is stored per keyboard, see below.
 
