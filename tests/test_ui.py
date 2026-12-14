@@ -372,6 +372,25 @@ class Zen(unittest.TestCase):
         self.assertIsNotNone(app.kbd_at)
         self.assertTrue(eng.game)
 
+    def test_one_quiet_line_after_a_lesson(self):
+        for big in (False, True):
+            app = self.app(big=big)
+            for ch in app.lesson.text:
+                app.on_char(ch)
+            self.assertIsNotNone(app.result)
+            self.assertFalse(app.fx.alive)
+            self.assertIsNone(app.final)
+            self.assertEqual(app.score.points, 0)
+            self.assertEqual(app.eng.high_score(), 0)
+            app.draw()
+            used = self.rows(app)
+            self.assertEqual(len(used), 1, big)
+            self.assertLessEqual(abs(used[0] - 22), 2)
+            self.assertRegex(app.scr.text().splitlines()[used[0]].strip(),
+                             r"^\d+ WPM · \d+%( · new: .+)?$")
+            app.spin = [0.0, 0.0]
+            self.assertFalse(app.animate(0.01))
+
     def test_key_missing_from_the_keymap(self):
         app = self.app()
         del app.km.reach[app.lesson.expected]

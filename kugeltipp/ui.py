@@ -353,7 +353,13 @@ class App:
         self.kbd_at = self.hud_at = self.corner = None
         hint_y = self.top + nlines * chh
         if self.result:
-            self._draw_result(w, now, chh, nlines, hint_y)
+            # one quiet line where the text was
+            res = self.result
+            line = f"{res.wpm:.0f} WPM · {res.acc * 100:.0f}%"
+            if res.unlocked:
+                line += " · new: " + " ".join(show(u) for u in res.unlocked)
+            put(scr, self.top + nlines * chh // 2, max(0, (w - len(line)) // 2), line,
+                th.attr(I_DIM))
         else:
             self._draw_text(w, now, cw, chh, per, nlines, hint_y)
         if self.msg and now < self.msg_until:
@@ -921,7 +927,7 @@ class App:
         self.fx.step(dt)
         if self.fx.alive:
             moving = True
-        elif self.result:
+        elif self.result and not self.eng.zen:
             hold = LEVEL_SECS if (self.result.unlocked or (self.final and self.final[1])) else 1.2
             moving = moving or now - self.result_at < hold
         if self.scoring:
@@ -981,7 +987,8 @@ class App:
             if self.scoring:
                 self.final = (game.rank(res.acc, res.wpm, e.target_wpm),
                               e.record_score(self.score.points))
-            self.celebrate(res)
+            if not e.zen:
+                self.celebrate(res)
 
     def score_fx(self, events: list) -> None:
         """Sparks at the score panel for the bigger moments."""
