@@ -314,6 +314,80 @@ class Arcade(unittest.TestCase):
         self.assertEqual(app.score.points, 0)
 
 
+class Zen(unittest.TestCase):
+    def app(self, cols=150, rows=45, big=False):
+        eng, km = setup("keyball39")
+        eng.big_text, eng.zen = big, True
+        return ui.App(FakeScreen(cols, rows, iter(())), eng, km)
+
+    def rows(self, app):
+        """Indices of the screen rows that are not empty."""
+        return [y for y, line in enumerate(app.scr.text().splitlines()) if line.strip()]
+
+    def test_only_the_text(self):
+        app = self.app()
+        for ch in app.lesson.text[:6]:
+            app.on_char(ch)
+        app.draw()
+        shown = [line.strip() for line in app.scr.text().splitlines() if line.strip()]
+        want = [line.strip() for _, line in ui.wrap(app.lesson.text, app.text_width())]
+        self.assertEqual(shown, want[:3])
+        self.assertIsNone(app.kbd_at)
+        self.assertIsNone(app.hud_at)
+        self.assertEqual(app.score.points, 0)
+        self.assertFalse(app.pressed)
+
+    def test_text_in_the_middle(self):
+        for cols, rows, big in ((150, 45, False), (150, 45, True), (117, 27, False),
+                                (117, 27, True), (50, 10, False), (50, 10, True)):
+            app = self.app(cols, rows, big)
+            app.draw()
+            used = self.rows(app)
+            above, below = used[0], rows - 1 - used[-1]
+            self.assertLessEqual(abs(above - below), 2, (cols, rows, big))
+            text = app.scr.text()
+            for word in ("kugeltipp", "WPM", "SCORE", "Esc", "Tab"):
+                self.assertNotIn(word, text, (cols, rows, big))
+            self.assertFalse(any("\u2800" < ch <= "\u28ff" for ch in text))
+
+    def test_switch_in_the_menu_and_remember(self):
+        eng, km = setup("keyball39")
+        app = ui.App(FakeScreen(150, 45, iter(())), eng, km)
+        for ch in app.lesson.text[:5]:
+            app.on_char(ch)
+        app.menu = True
+        self.assertTrue(app.menu_key("z"))
+        self.assertTrue(eng.zen)
+        self.assertEqual(app.score.points, 0)
+        self.assertTrue(engine.Engine(eng.reachable, eng.path).zen)
+        app.draw()
+        text = app.scr.text()
+        self.assertIn("Esc Z", text)
+        self.assertIn("MENU", text.splitlines()[-1])
+        self.assertNotIn("kugeltipp", text)
+        self.assertTrue(app.menu_key("z"))
+        app.menu_key("x")
+        app.draw()
+        self.assertIn("kugeltipp", app.scr.text())
+        self.assertIsNotNone(app.kbd_at)
+        self.assertTrue(eng.game)
+
+    def test_key_missing_from_the_keymap(self):
+        app = self.app()
+        del app.km.reach[app.lesson.expected]
+        app.draw()
+        self.assertIn("press Tab for a new text", app.scr.text())
+
+    def test_break_starts_over_without_a_word(self):
+        app = self.app()
+        for ch in app.lesson.text[:5]:
+            app.on_char(ch)
+        app.check_idle(app.last_key + engine.IDLE_SECS + 1)
+        self.assertEqual(app.lesson.pos, 0)
+        app.draw()
+        self.assertNotIn("Break", app.scr.text())
+
+
 class Geometry(unittest.TestCase):
     def test_keys_stay_on_the_canvas(self):
         for name in keyboards.names():

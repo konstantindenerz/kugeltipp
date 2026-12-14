@@ -266,7 +266,14 @@ class App:
         self.corner = None
         # per number, per position from the right: (char, previous char, since)
         self.rolls: dict[str, dict[int, tuple[str, str, float]]] = {}
+        # first row of the text; zen centres it
+        self.top = TEXT_TOP
         self.new_lesson()
+
+    @property
+    def scoring(self) -> bool:
+        """The arcade score runs; zen mode leaves it out."""
+        return self.eng.game and not self.eng.zen
 
     def text_width(self) -> int:
         return max(20, min(self.scr.getmaxyx()[1] - 8, 76))
@@ -291,6 +298,11 @@ class App:
     def _frame(self, w: int, h: int) -> tuple[int, int, int, int]:
         """(cell width, cell height, characters per line, lines) of the text area."""
         big_n = (min(w - 4, 120) // bigfont.CELL_W) if self.eng.big_text else 0
+        if self.eng.zen:
+            if big_n >= 12:
+                return (bigfont.CELL_W, bigfont.CELL_H, big_n,
+                        max(1, min(3, (h - 3) // bigfont.CELL_H)))
+            return 1, 1, self.text_width(), 3
         if big_n >= 12:
             if Geom.fit(self.kb, w, h - 14):
                 nlines = 2
@@ -310,6 +322,11 @@ class App:
             scr.refresh()
             return
         now = time.monotonic()
+        if self.eng.zen:
+            self._draw_zen(w, h, now)
+            scr.refresh()
+            return
+        self.top = TEXT_TOP
         self._draw_header(w, now)
         cw, chh, per, nlines = self._frame(w, h)
         hint_y = TEXT_TOP + nlines * chh
@@ -319,7 +336,7 @@ class App:
             self._draw_text(w, now, cw, chh, per, nlines, hint_y)
         self._draw_keyboard(w, h, hint_y + 1, now)
         self.hud_at = None
-        if self.eng.game:
+        if self.scoring:
             self._draw_score(w, h, hint_y, now)
         self._draw_footer(w, h)
         if self.fx.alive:
@@ -327,6 +344,22 @@ class App:
             self.fx.draw(cv)
             blit(scr, cv, 0, 0, th, skip_blank=True)
         scr.refresh()
+
+    def _draw_zen(self, w: int, h: int, now: float) -> None:
+        """Zen mode: the text in the middle of the screen and nothing else."""
+        scr, th = self.scr, self.theme
+        cw, chh, per, nlines = self._frame(w, h)
+        self.top = max(1, (h - nlines * chh) // 2)
+        self.kbd_at = self.hud_at = self.corner = None
+        hint_y = self.top + nlines * chh
+        if self.result:
+            self._draw_result(w, now, chh, nlines, hint_y)
+        else:
+            self._draw_text(w, now, cw, chh, per, nlines, hint_y)
+        if self.msg and now < self.msg_until:
+            put(scr, self.top - 1, max(0, (w - len(self.msg)) // 2), self.msg, th.attr(I_DIM))
+        if self.menu:
+            self._draw_footer(w, h)
 
     def _draw_header(self, w: int, now: float) -> None:
         scr, th, e, les = self.scr, self.theme, self.eng, self.lesson
@@ -376,6 +409,7 @@ class App:
     def _draw_text(self, w: int, now: float, cw: int, chh: int, per: int,
                    nlines: int, hint_y: int) -> None:
         scr, th, les = self.scr, self.theme, self.lesson
+        zen = self.eng.zen
         focus = self.eng.focus()
         lines = wrap(les.text, per)
         cur = 0
@@ -398,18 +432,20 @@ class App:
                     a = th.attr(I_ERR if flash or idx in les.errors else I_FOCUS,
                                 bold=True, reverse=(chh == 1))
                 else:
-                    hot = engine.unit_of(ch) == focus
+                    hot = engine.unit_of(ch) == focus and not zen
                     a = th.attr(I_HOLD if (hot and chh > 1) else I_TEXT, bold=hot)
-                y, x = TEXT_TOP + row * chh, tx + j * cw
+                y, x = self.top + row * chh, tx + j * cw
                 if chh == 1:
                     put(scr, y, x, ch, a)
                     continue
                 put_big(scr, y, x, ch, a, underline=(idx == les.pos))
-        if self.eng.game and not (self.msg and now < self.msg_until):
+        if self.scoring and not (self.msg and now < self.msg_until):
             self._draw_word_popups(lines[first:first + nlines], tx, cw, now)
 
         ch = les.expected
         reach = self.km.reach.get(ch)
+        if reach and zen:
+            return
         if reach:
             parts = []
             if reach.holds:
@@ -482,20 +518,20 @@ class App:
             lines = lines[:2]
             x = max(0, (w - len(head)) // 2)
             for j, ch in enumerate(head):
-                put(scr, TEXT_TOP, x + j, ch, head_attr(j))
+                put(scr, self.top, x + j, ch, head_attr(j))
             for k, (s, i) in enumerate(lines):
-                put(scr, TEXT_TOP + 1 + k, max(0, (w - len(s)) // 2), s, th.attr(i))
+                put(scr, self.top + 1 + k, max(0, (w - len(s)) // 2), s, th.attr(i))
         else:
             hw = len(head) * bigfont.CELL_W
             if nlines >= 2:
-                hx, lx, ly = max(0, (w - hw) // 2), None, TEXT_TOP + chh
+                hx, lx, ly = max(0, (w - hw) // 2), None, self.top + chh
             else:
                 # no room below, put the lines next to the number
                 lw = max(len(s) for s, _ in lines)
                 hx = max(1, (w - hw - 3 - lw) // 2)
-                lx, ly = hx + hw + 3, TEXT_TOP
+                lx, ly = hx + hw + 3, self.top
             for j, ch in enumerate(head):
-                put_big(scr, TEXT_TOP, hx + j * bigfont.CELL_W, ch, head_attr(j))
+                put_big(scr, self.top, hx + j * bigfont.CELL_W, ch, head_attr(j))
             for k, (s, i) in enumerate(lines[:chh]):
                 put(scr, ly + k, max(0, (w - len(s)) // 2) if lx is None else lx, s,
                     th.attr(i, bold=(i == I_FOCUS)))
@@ -508,10 +544,10 @@ class App:
         self.kbd_at = None
         avail = h - kbd_top - 1
         g = Geom.fit(self.kb, w, avail)
-        self.corner = self.corner_size(w, h, kbd_top, g) if self.eng.game else None
+        self.corner = self.corner_size(w, h, kbd_top, g) if self.scoring else None
         if not g:
             return
-        if self.eng.game:
+        if self.scoring:
             # The keyboard stays centred. It gives up sizes, down to the middle
             # one, so that the compact score fits next to it, and one size more
             # for the large score, as long as it stays big itself.
@@ -593,7 +629,7 @@ class App:
             ink = JUDGE_INK.get(ev.text.split()[-1], I_TEXT)
             if now - ev.t > WORD_SECS - 0.4:
                 ink = I_DIM
-            put(self.scr, TEXT_TOP - 1, tx + (ev.at - start) * cw, ev.text,
+            put(self.scr, self.top - 1, tx + (ev.at - start) * cw, ev.text,
                 self.theme.attr(ink, bold=True))
 
     @staticmethod
@@ -735,7 +771,7 @@ class App:
     def _draw_footer(self, w: int, h: int) -> None:
         scr, th = self.scr, self.theme
         if self.menu:
-            foot = (" MENU  M mode  L lang  G size  K keyboard  P score  S stats"
+            foot = (" MENU  M mode  L lang  G size  K keyboard  P score  Z zen  S stats"
                     "  +/- target  Q quit  Esc back ")
             put(scr, h - 1, 0, foot, th.attr(I_FOCUS, bold=True, reverse=True))
         else:
@@ -773,7 +809,7 @@ class App:
             if at:
                 fx.burst(at[0], at[1], 22, 30.0, (I_CONF + 4, I_CONF + 3), 1.0)
         if res.record:
-            fx.burst(W / 2.0, TEXT_TOP * 4 + 8.0, 44, 50.0, (I_FOCUS, I_HOLD), 1.2)
+            fx.burst(W / 2.0, self.top * 4 + 8.0, 44, 50.0, (I_FOCUS, I_HOLD), 1.2)
         if res.unlocked:
             for k in range(5):
                 fx.rocket(r.uniform(0.12, 0.88) * W, H - 4.0, r.uniform(0.15, 0.5) * H,
@@ -888,7 +924,7 @@ class App:
         elif self.result:
             hold = LEVEL_SECS if (self.result.unlocked or (self.final and self.final[1])) else 1.2
             moving = moving or now - self.result_at < hold
-        if self.eng.game:
+        if self.scoring:
             gap = self.score.points - self.shown
             if gap > 0.5:
                 self.shown += max(1.0, gap * min(1.0, dt * 10.0))
@@ -910,7 +946,8 @@ class App:
                 and now - self.last_key > engine.IDLE_SECS):
             self.lesson = self.eng.restart(les)
             self.reset_score()
-            self.say("Break: starting the text over", 3.0)
+            if not self.eng.zen:
+                self.say("Break: starting the text over", 3.0)
 
     def on_char(self, ch: str) -> None:
         e, les = self.eng, self.lesson
@@ -922,16 +959,16 @@ class App:
         if res == "err":
             self.err_until = now + 0.18
             self.spin[1] -= 2.0
-            if e.game and self.score.miss(now):
+            if self.scoring and self.score.miss(now):
                 self.shake_until = now + 0.3
             return
-        if e.game:
+        if self.scoring:
             evs = self.score.hit(ch, now, e.target_ms, focus=focus, last=(res == "done"),
                                  at=les.pos - 1)
             if res == "done":
                 evs += self.score.finish(len(les.errors), now)
             self.score_fx(evs)
-        if reach:
+        if reach and not e.zen:
             self.pressed[reach.pos] = now + 0.13
             left = self.kb.keys[reach.pos].hand == "L"
             self.spin[0] += 3.0
@@ -941,7 +978,7 @@ class App:
             self.last = (res.wpm, res.acc)
             self.result, self.result_at = res, now
             self.msg = ""
-            if e.game:
+            if self.scoring:
                 self.final = (game.rank(res.acc, res.wpm, e.target_wpm),
                               e.record_score(self.score.points))
             self.celebrate(res)
@@ -1003,6 +1040,13 @@ class App:
         elif k == "p":
             e.game = not e.game
             self.say("Score " + ("on" if e.game else "off"), 2.0)
+            e.save()
+            return True
+        elif k == "z":
+            e.zen = not e.zen
+            self.fx.clear()
+            self.reset_score()
+            self.say("Zen on · Esc Z to leave" if e.zen else "Zen off", 3.0)
             e.save()
             return True
         elif k == "s":
