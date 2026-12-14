@@ -203,6 +203,13 @@ class EngineTest(unittest.TestCase):
             f.write('{"version": 1}')
         self.assertTrue(engine.Engine(self.reach, self.path).big_text)
 
+    def test_zen_setting_persists(self):
+        e = engine.Engine(self.reach, self.path)
+        self.assertFalse(e.zen)
+        e.zen = True
+        e.save()
+        self.assertTrue(engine.Engine(self.reach, self.path).zen)
+
     def fast_lesson(self, eng=None, **kw):
         eng = eng or self.eng
         les = eng.lesson()

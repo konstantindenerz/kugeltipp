@@ -277,6 +277,8 @@ class Engine:
         # arcade score: on or off, and the high score per language and mode
         self.game = True
         self.score_best: dict[str, int] = {}
+        # zen mode: nothing on screen but the text
+        self.zen = False
         self._words: dict[str, Words] = {}
         self._chains: dict[tuple[str, str], list[str]] = {}
         self.load()
@@ -317,6 +319,7 @@ class Engine:
                          for k, v in d.get("days", {}).items()}
             self.best = {str(k): float(v) for k, v in d.get("best", {}).items()}
             self.game = bool(d.get("game", True))
+            self.zen = bool(d.get("zen", False))
             self.score_best = {str(k): int(v) for k, v in d.get("score_best", {}).items()}
         except (TypeError, ValueError, AttributeError):
             self.stats, self.unlocked, self.history = {}, {}, []
@@ -327,7 +330,7 @@ class Engine:
              "lang": self.lang, "track": self.track,
              "target_wpm": self.target_wpm, "big_text": self.big_text,
              "goal_min": self.goal_min, "days": self.days, "best": self.best,
-             "game": self.game, "score_best": self.score_best,
+             "game": self.game, "score_best": self.score_best, "zen": self.zen,
              "stats": {u: vars(s) for u, s in self.stats.items()},
              "unlocked": self.unlocked, "history": self.history[-500:]}
         config.write_json(self.path, d)
