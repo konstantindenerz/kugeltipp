@@ -1,6 +1,6 @@
 [project]
 name = "kugeltipp"
-version = "0.2.0"
+version = "0.3.0"
 description = "Adaptive typing trainer for the terminal that knows your keyboard and keymap"
 readme = "README.md"
 license = "MIT"
