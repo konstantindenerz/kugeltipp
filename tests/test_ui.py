@@ -350,6 +350,21 @@ class Zen(unittest.TestCase):
                 self.assertNotIn(word, text, (cols, rows, big))
             self.assertFalse(any("\u2800" < ch <= "\u28ff" for ch in text))
 
+    def test_big_cursor_is_a_block_not_an_underline(self):
+        # an underline closes the foot of h and it reads like b
+        app = self.app(big=True)
+        app.theme.ok = True
+        drawn = []
+        app.scr.addstr = lambda y, x, s, attr=0: drawn.append((s, attr))
+        glyph = ui.bigfont.cells(app.lesson.text[0])
+        with mock.patch.object(ui.curses, "color_pair", lambda n: n << 8):
+            for ink, until in ((ui.I_CURSOR, 0.0), (ui.I_CURSOR_ERR, float("inf"))):
+                del drawn[:]
+                app.err_until = until
+                app.draw()
+                cursor = tuple(s for s, a in drawn if (a >> 8) & 0xff == ink)
+                self.assertEqual(cursor, glyph, ink)
+
     def test_switch_in_the_menu_and_remember(self):
         eng, km = setup("keyball39")
         app = ui.App(FakeScreen(150, 45, iter(())), eng, km)

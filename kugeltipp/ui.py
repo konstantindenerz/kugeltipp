@@ -15,6 +15,10 @@ I_TEXT, I_DONE, I_ERR, I_ACC, I_DIM, I_FOCUS, I_BALL, I_HOLD, I_OFF = range(1, 1
 # 10..14 run from red to green, 20..29 are one colour per finger
 I_CONF = 10
 I_FINGER = 20
+# the cursor in large text: a glyph on a grey block, the second one after an error
+I_CURSOR, I_CURSOR_ERR = 30, 31
+# inks with a background: number -> ((fg, bg) in 256 colours, (fg, bg) in 8)
+_BLOCKS = {I_CURSOR: ((221, 239), (3, 4)), I_CURSOR_ERR: ((203, 239), (7, 1))}
 _COLORS = {
     I_TEXT: (252, 7), I_DONE: (66, 2), I_ERR: (203, 1), I_ACC: (80, 6),
     I_DIM: (244, 7), I_FOCUS: (221, 3), I_BALL: (203, 1), I_HOLD: (255, 7),
@@ -54,6 +58,8 @@ class Theme:
             wide = curses.COLORS >= 256
             for ink, (c256, c8) in _COLORS.items():
                 curses.init_pair(ink, c256 if wide else c8, -1)
+            for ink, (c256, c8) in _BLOCKS.items():
+                curses.init_pair(ink, *(c256 if wide else c8))
             self.ok = True
         except curses.error:
             pass
@@ -433,9 +439,13 @@ class App:
                     ch = "␣" if (bad and ch == " ") else ch
                 elif idx == les.pos:
                     flash = now < self.err_until
-                    # big glyphs get an underline, not reverse video: reversed, strokes
-                    # at the cell border vanish and h reads like n
-                    a = th.attr(I_ERR if flash or idx in les.errors else I_FOCUS,
+                    wrong = flash or idx in les.errors
+                    # big glyphs stand on a grey block. Not reverse video: reversed,
+                    # strokes at the cell border vanish and h reads like n. And not
+                    # an underline: it closes the open foot and h reads like b.
+                    block = chh > 1 and th.ok
+                    a = th.attr((I_CURSOR_ERR if wrong else I_CURSOR) if block
+                                else (I_ERR if wrong else I_FOCUS),
                                 bold=True, reverse=(chh == 1))
                 else:
                     hot = engine.unit_of(ch) == focus and not zen
@@ -444,7 +454,7 @@ class App:
                 if chh == 1:
                     put(scr, y, x, ch, a)
                     continue
-                put_big(scr, y, x, ch, a, underline=(idx == les.pos))
+                put_big(scr, y, x, ch, a, underline=(idx == les.pos and not th.ok))
         if self.scoring and not (self.msg and now < self.msg_until):
             self._draw_word_popups(lines[first:first + nlines], tx, cw, now)
 

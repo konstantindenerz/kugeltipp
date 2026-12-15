@@ -51,8 +51,9 @@ GLYPHS.update({ch: _from_rows(rows) for ch, rows in _DESCENDERS.items()})
 def cells(ch: str, underline: bool = False) -> tuple[str, ...] | None:
     """Four rows of three characters, or None if there is no glyph for ch.
 
-    underline fills the pixel row at the bottom, used to mark the cursor. Only
-    letters with a descender draw into that row themselves.
+    underline fills the pixel row at the bottom. It marks the cursor where there
+    are no colours; it touches the baseline, so h comes close to b. Only letters
+    with a descender draw into that row themselves.
     """
     cols = GLYPHS.get(ch)
     if cols is None:
