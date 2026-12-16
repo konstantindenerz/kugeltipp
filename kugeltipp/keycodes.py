@@ -88,6 +88,8 @@ class Key:
     mods: int = 0
     layer: int = -1
     raw: int = 0
+    text: str = ""  # legend when the key has none of its own (ZMK behaviors)
+    morph: Key | None = None  # what the key sends while Shift is held (ZMK mod-morph)
 
     @property
     def momentary_layer(self) -> int:
@@ -174,6 +176,8 @@ def _mod_name(mods: int) -> str:
 
 def char_of(key: Key, host: str = "us", shift: bool = False) -> str:
     """The character a tap on this key types, or ''."""
+    if shift and key.morph:
+        return char_of(key.morph, host)
     if key.kind not in ("basic", "mods", "mt", "lt") or not key.base:
         return ""
     entry = HOST_MAPS[host].get(key.base)
@@ -189,6 +193,10 @@ def char_of(key: Key, host: str = "us", shift: bool = False) -> str:
 
 def label_of(key: Key, host: str = "us") -> str:
     """Legend for the keyboard drawing, three characters at most."""
+    return _label(key, host) or key.text[:3]
+
+
+def _label(key: Key, host: str) -> str:
     k = key.kind
     if k in ("none", "trns"):
         return ""

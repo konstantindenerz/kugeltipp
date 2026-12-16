@@ -465,7 +465,9 @@ class App:
         if reach:
             parts = []
             if reach.holds:
-                parts.append(f"hold L{reach.layer}")
+                parts.append(f"hold {self.km.layer_name(reach.layer)}")
+            if reach.combo:
+                parts.append("combo")
             if reach.shift >= 0:
                 parts.append("⇧")
             parts.append(FINGERS[self.kb.keys[reach.pos].finger])
@@ -586,8 +588,8 @@ class App:
         if reach and reach.shift >= 0:
             labels = [l.upper() if len(l) == 1 and l.isalpha() else l for l in labels]
         units = self.active_units()
-        holds = (set(reach.holds) | ({reach.shift} if reach.shift >= 0 else set())) \
-            if reach else set()
+        holds = (set(reach.holds) | set(reach.combo)
+                 | ({reach.shift} if reach.shift >= 0 else set())) if reach else set()
         t = now - self.result_at if res else 0.0
         waves = (3 if res.unlocked else 1) if res else 0
         mastered = set(res.mastered) if res else set()
@@ -796,7 +798,7 @@ class App:
         src = f"{self.kb.title} · {self.km.source} "
         if len(foot) + len(src) + 2 < w:
             put(scr, h - 1, w - len(src) - 1, src,
-                th.attr(I_DONE if self.km.source == "usb" else I_DIM))
+                th.attr(I_DONE if self.km.source in ("usb", "studio") else I_DIM))
 
     def key_dot(self, i: int) -> tuple[float, float] | None:
         """Centre of key i in screen dots, None while the keyboard is not drawn."""

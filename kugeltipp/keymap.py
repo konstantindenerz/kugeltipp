@@ -21,6 +21,7 @@ class Reach:
     layer: int
     holds: list[int] = field(default_factory=list)
     shift: int = -1
+    combo: list[int] = field(default_factory=list)  # pressed together with pos
 
     @property
     def cost(self) -> int:
@@ -28,17 +29,26 @@ class Reach:
 
 
 class Keymap:
-    """layers[layer][i] is the keycode of key i of the keyboard."""
+    """layers[layer][i] is the keycode of key i of the keyboard, or its Key.
 
-    def __init__(self, kb: Keyboard, layers: list[list[int]], host: str = "us",
-                 source: str = "builtin", protocol: int = 12):
+    names, combos ([(positions, Key, layers)]) and conditional layers
+    ([(if_layers, then_layer)]) only come with ZMK.
+    """
+
+    def __init__(self, kb: Keyboard, layers: list[list[int | kc.Key]], host: str = "us",
+                 source: str = "builtin", protocol: int = 12, names: list[str] | None = None,
+                 combos: list = (), conditional: list = ()):
         self.kb = kb
         self.host = host
         self.source = source
         self.protocol = protocol
         self.error = ""
         self.nlayers = len(layers)
-        self.keys = [[kc.decode(code, protocol) for code in layer] for layer in layers]
+        self.names = names or []
+        self.combos = combos
+        self.conditional = conditional
+        self.keys = [[c if isinstance(c, kc.Key) else kc.decode(c, protocol) for c in layer]
+                     for layer in layers]
         self.paths = self._layer_paths()
         self.reach: dict[str, Reach] = {}
         self._build_reach()
@@ -50,6 +60,19 @@ class Keymap:
         return cls(kb, layers, host, source, data.get("protocol", 12))
 
     @classmethod
+    def from_zmk(cls, kb: Keyboard, cfg, host: str = "us", studio: dict | None = None,
+                 source: str = "file"):
+        """From a parsed ZMK config (zmk.Config), with ZMK Studio's keymap on top."""
+        from . import zmk
+        layers, names = zmk.from_studio(cfg, studio) if studio else (cfg.layers, cfg.names)
+        for layer in layers:
+            if len(layer) != len(kb.keys):
+                raise KeymapError(f"the ZMK keymap has {len(layer)} keys per layer, "
+                                  f"{kb.title} has {len(kb.keys)}")
+        return cls(kb, layers, host, source, names=names, combos=cfg.combos,
+                   conditional=cfg.conditional)
+
+    @classmethod
     def builtin(cls, kb: Keyboard, layout: str = "qwerty", host: str = "us"):
         if not kb.keymap:
             raise KeymapError(f"{kb.name} has no built-in keymap")
@@ -58,7 +81,7 @@ class Keymap:
 
     def effective(self, layer: int, pos: int) -> kc.Key:
         """The key on a layer, looking through transparent keys."""
-        stack = [layer] + [l for l, _ in reversed(self.paths.get(layer, []))][1:] + [0]
+        stack = [layer] + [l for l, _ in reversed(self.paths.get(layer, []))] + [0]
         seen = []
         for l in stack:
             if l in seen:
@@ -86,7 +109,19 @@ class Keymap:
                 if 0 < target < self.nlayers and target not in paths:
                     paths[target] = paths[cur] + [(target, i)]
                     queue.append(target)
+        # a conditional layer (ZMK) is on while all of its if-layers are held
+        changed = True
+        while changed:
+            changed = False
+            for ifs, then in self.conditional:
+                if then not in paths and 0 < then < self.nlayers and all(l in paths for l in ifs):
+                    paths[then] = list(dict.fromkeys(e for l in ifs for e in paths[l]))
+                    changed = True
         return paths
+
+    def layer_name(self, layer: int) -> str:
+        return self.names[layer] if layer < len(self.names) and self.names[layer] \
+            else f"L{layer}"
 
     def holds_for(self, layer: int) -> list[int]:
         return [p for _, p in self.paths.get(layer, [])]
@@ -130,12 +165,27 @@ class Keymap:
                     old = self.reach.get(ch)
                     if old is None or r.cost < old.cost:
                         self.reach[ch] = r
+        # a combo only teaches characters no single key gives
+        for positions, key, layers in self.combos:
+            ch = kc.char_of(key, self.host)
+            usable = [l for l in self.paths if not layers or l in layers]
+            if ch and ch not in self.reach and usable:
+                layer = min(usable, key=lambda l: len(self.paths[l]))
+                if not set(positions) & set(self.holds_for(layer)):
+                    self.reach[ch] = Reach(positions[0], layer, self.holds_for(layer),
+                                           combo=list(positions[1:]))
 
     def labels(self, layer: int) -> list[str]:
         if layer not in self._labels:
-            self._labels[layer] = [kc.label_of(self.effective(layer, i), self.host)
+            self._labels[layer] = [self._label(self.effective(layer, i))
                                    for i in range(len(self.kb.keys))]
         return self._labels[layer]
+
+    def _label(self, key: kc.Key) -> str:
+        text = kc.label_of(key, self.host)
+        if self.names and text in (f"L{key.layer}", f"»{key.layer}"):
+            return text[0].replace("L", "") + self.layer_name(key.layer)[:3 - (text[0] == "»")]
+        return text
 
     def dump(self) -> str:
         kb = self.kb
@@ -148,9 +198,10 @@ class Keymap:
                 how = "base" if layer == 0 else "hold " + " + ".join(
                     base[p] or f"key {p}" for p in self.holds_for(layer))
             else:
-                lab = [kc.label_of(k, self.host) for k in self.keys[layer]]
+                lab = [self._label(k) for k in self.keys[layer]]
                 how = "toggle only"
-            out.append(f"\nLayer {layer}  ({how})")
+            name = f" {self.names[layer]}" if layer < len(self.names) else ""
+            out.append(f"\nLayer {layer}{name}  ({how})")
             grid = [[" "] * (int(kb.width * 4) + 4) for _ in range(kb.nrows)]
             for pos, text in zip(kb.keys, lab):
                 text = (text or "·")[:3]

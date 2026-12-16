@@ -48,6 +48,36 @@ class Bundled(unittest.TestCase):
         space = max(kb.keys, key=lambda k: k.w)
         self.assertEqual((space.w, space.finger), (6.25, 5))
 
+    def test_encoder_is_not_a_column(self):
+        # ZMK physical layout of a Sofle: six columns a side, an encoder key inside
+        keys = [{"row": r, "col": c, "x": x, "y": r}
+                for r in range(3) for c, x in enumerate((0, 1, 2, 3, 4, 5, 9, 10, 11, 12, 13, 14))]
+        keys += [{"row": 3, "col": 0, "x": 6, "y": 1.7}, {"row": 3, "col": 1, "x": 8, "y": 1.7}]
+        keys += [{"row": 4, "col": c, "x": x, "y": 3} for c, x in enumerate((3, 4, 10, 11))]
+        # tilted thumb keys, a little higher, in line with the encoders
+        keys += [{"row": 4, "col": 4, "x": 6, "y": 2.8}, {"row": 4, "col": 5, "x": 8, "y": 2.8}]
+        kb = keyboards.parse({"layouts": {"default": {"layout": keys}}})
+        finger = {k.x: k.finger for k in kb.keys if k.y == 0}
+        self.assertEqual([finger[x] for x in (0, 1, 2, 3, 4, 5)], [0, 0, 1, 2, 3, 3])
+        self.assertEqual([finger[x] for x in (9, 10, 11, 12, 13, 14)], [6, 6, 7, 8, 9, 9])
+        self.assertEqual([k.finger for k in kb.keys if k.y == 1.7], [3, 6])
+        self.assertEqual([k.finger for k in kb.keys if k.y >= 2.8], [4, 4, 5, 5, 4, 5])
+
+    def test_split_from_build_yaml(self):
+        import json
+        import os
+        import tempfile
+        root = tempfile.mkdtemp()
+        os.mkdir(os.path.join(root, "config"))
+        path = os.path.join(root, "config", "board.json")
+        keys = [{"row": 0, "col": c, "x": c, "y": 0} for c in range(10)]
+        with open(path, "w") as f:
+            json.dump({"layouts": {"default": {"layout": keys}}}, f)
+        self.assertFalse(keyboards.load(path).split)
+        with open(os.path.join(root, "build.yaml"), "w") as f:
+            f.write("include:\n  - board: nice_nano_v2\n    shield: board_left\n")
+        self.assertTrue(keyboards.load(path).split)
+
     def test_unknown(self):
         with self.assertRaises(keyboards.KeyboardError):
             keyboards.load("typewriter")

@@ -32,6 +32,12 @@ kugeltipp --keyboard iso-100 --host de
 kugeltipp --keyboard ansi-60 --layout colemak-dh
 ```
 
+For a ZMK keyboard, point kugeltipp at the keymap in your zmk-config:
+
+```
+kugeltipp --zmk ~/zmk-config/config/sofle_choc_pro.keymap
+```
+
 The keyboard and its layout are remembered. Other commands:
 
 ```
@@ -40,7 +46,7 @@ kugeltipp keymap        print all layers as text
 kugeltipp stats         progress without the interface
 ```
 
-Options: `--lang de|en`, `--track letters|numbers|symbols`, `--target WPM`,
+Options: `--zmk FILE`, `--lang de|en`, `--track letters|numbers|symbols`, `--target WPM`,
 `--goal MINUTES`, `--no-usb`.
 
 The keyboard drawing needs about 80x24 characters, the full size boards
@@ -65,6 +71,8 @@ you are still learning.
 | `sweep` | Ferris Sweep | the keyboard (VIA), or built-in |
 | `corne` | Corne, 3x6+3 | the keyboard (VIA), or built-in |
 | `planck` | Planck rev7 | the keyboard (VIA), or built-in |
+| `sofle` | Sofle Choc | your ZMK keymap (`--zmk`), or built-in |
+| any ZMK board | | your ZMK keymap, see below |
 | `ansi-60`, `iso-60` | any 60% board | built-in |
 | `ansi-100`, `iso-100` | any full size board | built-in |
 
@@ -102,6 +110,29 @@ For a keyboard that is not in that file, `kugeltipp keyboards` prints the line
 to add. Only read commands are sent. The last keymap is cached in
 `~/.config/kugeltipp/keymaps/`, so you can practise with the board unplugged.
 This part is Linux only.
+
+### ZMK keyboards
+
+ZMK has no VIA, and reading the keymap out of the firmware is not worth it.
+`--zmk` takes the `.keymap` from your zmk-config instead, with the files it
+includes: layers and their names, modifiers, hold-taps, tap dances (a tap
+dance into Shift counts as Shift), mod-morphs, combos and conditional layers.
+Unknown behaviors are drawn with their name. The key positions come from
+`--keyboard`, or from the physical layout JSON next to the keymap
+(`board.json` for `board.keymap`), as zmk-config has it; whether the board is
+split comes from `build.yaml` (`board_left`, `board_right`).
+
+If you changed the keymap with ZMK Studio, kugeltipp asks when started with
+`--zmk` whether to read those changes from the keyboard, and remembers the
+answer. Say yes, plug the keyboard in over USB
+(on a split board the central half) and press its Studio Unlock key;
+kugeltipp tells you which key that is. Only read requests are sent, and only
+to a serial port with the USB id of the keyboard (ZMK's default `1d50:615e`
+unless the keyboard file says otherwise). The answer is kept in
+`~/.config/kugeltipp/keymaps/`, and later starts use it without asking or
+talking to the keyboard. After changing the keymap in Studio or flashing new
+firmware, start once more with `--zmk`. `--no-usb` skips the question. Close zmk.studio in the browser first, it
+holds the port.
 
 ## How it teaches
 
