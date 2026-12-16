@@ -2,9 +2,12 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
+import time
 
-from . import config, engine, keyboards, keymap, layouts, via
+from . import config, engine, keyboards, keymap, layouts, via, zmk
 from . import keycodes as kc
 
 
@@ -78,11 +81,112 @@ def layout_for(kb: keyboards.Keyboard, arg: str | None, cfg: dict) -> str:
     return layout if layout in layouts.LAYOUTS else "qwerty"
 
 
+def zmk_file(kb: keyboards.Keyboard, args, cfg: dict) -> str:
+    """The ZMK keymap for kb: --zmk, else the one remembered for kb."""
+    if args.zmk:
+        return os.path.abspath(os.path.expanduser(args.zmk))
+    return (cfg.get("zmk") or {}).get(kb.name, "")
+
+
+def zmk_layout(path: str) -> str:
+    """The physical layout that zmk-config keeps next to a keymap, if there is one."""
+    json_file = os.path.splitext(path)[0] + ".json"
+    return json_file if os.path.isfile(json_file) else ""
+
+
+def unlock_hint(km: keymap.Keymap, cfg: zmk.Config) -> str:
+    """Where &studio_unlock is, from the file."""
+    for layer, bindings in enumerate(cfg.raw):
+        for pos, b in enumerate(bindings):
+            if b[0] == "studio_unlock" and layer in km.paths:
+                base = km.labels(0)
+                holds = [km.layer_name(layer)] if layer else []
+                return " + ".join(holds + [base[pos] or f"key {pos}"])
+    return "the Studio Unlock key"
+
+
+def wait_for_studio(kb: keyboards.Keyboard, hint: str, secs: float = 60) -> dict:
+    """The keymap from ZMK Studio, waiting for the keyboard to be plugged in and unlocked."""
+    from . import studio
+    told = ""
+    end = time.monotonic() + secs
+    while time.monotonic() < end:
+        ports = studio.find_ports(kb.usb or [studio.ZMK_USB])
+        try:
+            if not ports:
+                raise studio.StudioError("Connect the keyboard over USB. On a split board only "
+                                         "the central half answers; a Y cable with both halves "
+                                         "plugged in carries power only.")
+            return studio.read_keymap(ports[0])
+        except studio.Locked:
+            msg = f"Unlock the keyboard: press {hint}."
+        except studio.StudioError as e:
+            msg = str(e)
+        if msg != told:
+            print(f"{msg}  (Ctrl-C skips)", file=sys.stderr)
+            told = msg
+        time.sleep(0.5)
+    raise studio.StudioError(f"no keymap from ZMK Studio ({told.rstrip('.')})")
+
+
+def zmk_keymap(kb: keyboards.Keyboard, path: str, host: str, cfg: dict,
+               ask: bool) -> keymap.Keymap:
+    """From the ZMK config file, with the changes made in ZMK Studio on top if
+    the user wants them. They are read from the keyboard only when asked, that
+    is when --zmk is given; every other start uses the copy read then."""
+    from . import studio
+    try:
+        conf = zmk.read(path)
+    except zmk.ZmkError as e:
+        raise keymap.KeymapError(str(e)) from None
+    km = keymap.Keymap.from_zmk(kb, conf, host)
+    wanted = bool((cfg.get("studio") or {}).get(kb.name))
+    cache = config.keymap_cache(kb.name + ".studio")
+    err = ""
+    if ask:
+        try:
+            answer = input("Read the changes made in ZMK Studio from the keyboard over USB? "
+                           "[y/N] ")
+        except EOFError:
+            answer = ""
+        wanted = answer.strip().lower() in ("y", "yes", "j", "ja")
+        cfg["studio"] = {**(cfg.get("studio") or {}), kb.name: wanted}
+        config.save(cfg)
+        if wanted:
+            try:
+                data = wait_for_studio(kb, unlock_hint(km, conf))
+                try:
+                    config.write_json(cache, data)
+                except OSError:
+                    pass
+                return keymap.Keymap.from_zmk(kb, conf, host, studio=data, source="studio")
+            except studio.StudioError as e:
+                err = str(e)
+            except KeyboardInterrupt:
+                err = "skipped"
+    if not wanted:
+        return km
+    try:
+        with open(cache, encoding="utf-8") as f:
+            km = keymap.Keymap.from_zmk(kb, conf, host, studio=json.load(f), source="cache")
+    except (OSError, ValueError, KeyError, TypeError):
+        err = err or "nothing read from ZMK Studio yet, start once with --zmk"
+    if err:
+        km.error = err
+        print(f"kugeltipp: {err}, using the keymap from {km.source}", file=sys.stderr)
+    return km
+
+
 def session(kb: keyboards.Keyboard, cfg: dict, args) -> tuple[keymap.Keymap, engine.Engine]:
     """Keymap and progress of one keyboard."""
     layout = layout_for(kb, args.layout, cfg)
     host = args.host or cfg.get("host") or keymap.detect_host()
-    if args.layout:
+    zmk_path = zmk_file(kb, args, cfg)
+    if zmk_path:
+        ask = bool(args.zmk) and not args.no_usb and args.command in ("train", "keymap") \
+            and sys.stdin.isatty()
+        km = zmk_keymap(kb, zmk_path, host, cfg, ask)
+    elif args.layout:
         km = keymap.Keymap.builtin(kb, layout, host)
     else:
         km = keymap.load(kb, layout, not args.no_usb, host)
@@ -148,8 +252,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--track", choices=engine.TRACKS, help="what to practise")
     ap.add_argument("--target", type=int, metavar="WPM", help="target speed (10-120)")
     ap.add_argument("--goal", type=int, metavar="MIN", help="daily goal in minutes (1-240)")
+    ap.add_argument("--zmk", metavar="FILE",
+                    help="the .keymap of a ZMK keyboard, from your zmk-config")
     ap.add_argument("--no-usb", action="store_true", help="do not talk to the keyboard")
     args = ap.parse_args(argv)
+    if args.zmk and not args.keyboard:
+        args.keyboard = zmk_layout(args.zmk) or None
 
     if args.command == "keyboards":
         list_keyboards()
@@ -164,9 +272,11 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     # remember the choice, and a keyboard found on USB for runs without it
-    if args.keyboard or args.layout or args.host or km.source == "usb":
+    if args.keyboard or args.layout or args.host or args.zmk or km.source == "usb":
         new = dict(cfg)
         new["keyboard"] = args.keyboard or kb.name
+        if args.zmk:
+            new["zmk"] = {**(cfg.get("zmk") or {}), kb.name: zmk_file(kb, args, cfg)}
         if args.layout:
             new["layouts"] = {**(cfg.get("layouts") or {}), kb.name: args.layout}
         if args.host:
@@ -195,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
     while ui.run(eng, km) == "keyboard":
         try:
             src, kb = next_keyboard(kb.name, cfg, not args.no_usb)
-            args.layout = None
+            args.layout = args.zmk = None
             km, eng = session(kb, cfg, args)
         except (keyboards.KeyboardError, keymap.KeymapError) as e:
             print(f"kugeltipp: {e}", file=sys.stderr)

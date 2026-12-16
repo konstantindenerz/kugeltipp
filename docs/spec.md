@@ -22,6 +22,11 @@ flashed.
   USB. Read only: the program never writes to the keyboard.
 - The last keymap that was read is kept, so training works with the keyboard
   unplugged.
+- For ZMK keyboards the keymap comes from the user's own `.keymap` file in
+  their zmk-config, with its includes, macros, hold-taps, tap dances,
+  mod-morphs, combos and conditional layers. On request the bindings changed
+  in ZMK Studio are read from the keyboard over USB serial and laid over the
+  file; read only, like VIA.
 - Without VIA there is a built-in keymap per keyboard and a choice of letter
   layout: QWERTY, Colemak, Colemak-DH, Dvorak, Workman.
 - The OS layout matters too (US or German), because it decides which character
@@ -137,7 +142,8 @@ flashed.
 ## Technical
 
 - Python standard library only, no dependencies.
-- Linux first. Reading the keymap uses hidraw; everything else is portable.
+- Linux first. Reading the keymap over VIA uses hidraw; everything else is
+  portable. ZMK Studio is read over USB serial on Linux and macOS.
 - Progress is stored per keyboard as plain JSON under the config directory,
   one file per computer, so the folder can be synced with git without
   conflicts. Loading merges the files of all computers.

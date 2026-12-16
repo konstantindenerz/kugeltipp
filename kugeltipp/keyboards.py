@@ -8,12 +8,14 @@ Definitions are JSON files, bundled in data/keyboards or dropped into
   "rows": [["esc", "1", ["bksp", 2], 0.5, ...], ...]
       shorthand for row staggered boards: a name, [name, width] or a gap
   "layouts": {"LAYOUT": {"layout": [...]}}
-      a keyboard.json / info.json taken straight from QMK
+      a keyboard.json / info.json taken straight from QMK, or the physical
+      layout JSON of a ZMK board (keys with "row" and "col")
 """
 from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 
 from . import config
@@ -99,10 +101,25 @@ def load(name: str) -> Keyboard:
         raise KeyboardError(f"unknown keyboard {name!r}, try: {', '.join(names())}") from None
     except ValueError as e:
         raise KeyboardError(f"{path}: {e}") from None
+    if isinstance(data, dict) and "split" not in data and _zmk_split(path):
+        data["split"] = True
     try:
         return parse(data, name)
     except (KeyError, TypeError, ValueError, IndexError) as e:
         raise KeyboardError(f"{path}: bad keyboard definition ({e})") from None
+
+
+def _zmk_split(path: str) -> bool:
+    """Whether the zmk-config a layout file sits in builds it as two halves."""
+    stem = re.escape(os.path.splitext(os.path.basename(path))[0])
+    here = os.path.dirname(os.path.abspath(path))
+    for d in (here, os.path.dirname(here)):
+        try:
+            with open(os.path.join(d, "build.yaml"), encoding="utf-8") as f:
+                return bool(re.search(rf"\b{stem}_(left|right)\b", f.read()))
+        except OSError:
+            continue
+    return False
 
 
 def by_usb(vid: int, pid: int) -> Keyboard | None:
@@ -182,27 +199,41 @@ def _from_rows(rows: list, row_y: list | None) -> tuple[list[Pos], list[str]]:
 def _from_entries(entries: list, split: bool) -> list[Pos]:
     raw = []
     for e in entries:
-        row, col = e.get("matrix", (-1, -1))
+        # QMK has "matrix", ZMK physical layouts "row" and "col"
+        row, col = e.get("matrix") or (e.get("row", -1), e.get("col", -1))
         raw.append((float(e["x"]), float(e["y"]), float(e.get("w", 1)), row, col,
                     e.get("finger")))
     lo = min(x for x, *_ in raw)
     hi = max(x + w for x, _, w, *_ in raw)
     mid = (lo + hi) / 2
     bottom = max(int(y) for _, y, *_ in raw)
+    # a gap down the middle is a split board, also where the file does not say
+    # so (the physical layouts of ZMK)
+    split = split or not any(x <= mid < x + w for x, _, w, *_ in raw)
+
+    def thumb_row(y: float) -> bool:
+        # tilted thumb keys sit a little above the bottom row
+        return bottom > 0 and y >= bottom - 0.25
 
     # finger columns are counted from the middle of the board outwards
-    columns = {"L": set(), "R": set()}
+    columns = {"L": {}, "R": {}}
     for x, y, w, *_ in raw:
-        if int(y) < bottom or bottom == 0:
-            columns["L" if x + w / 2 < mid else "R"].add(round(x))
-    order = {"L": sorted(columns["L"], reverse=True), "R": sorted(columns["R"])}
+        if not thumb_row(y):
+            col = columns["L" if x + w / 2 < mid else "R"]
+            col[round(x)] = col.get(round(x), 0) + 1
+    # a column with few keys, like the push of an encoder, is not a finger column
+    order = {}
+    for hand, col in columns.items():
+        most = max(col.values(), default=0)
+        order[hand] = sorted((c for c, n in col.items() if 2 * n >= most),
+                             reverse=hand == "L")
 
     keys = []
     for x, y, w, row, col, finger in raw:
         hand = "L" if x + w / 2 < mid else "R"
         if finger is None:
             cols = order[hand]
-            if int(y) == bottom and bottom > 0 and (split or w >= 2 or not cols):
+            if thumb_row(y) and (split or w >= 2 or not cols):
                 finger = 4 if hand == "L" else 5
             else:
                 nearest = min(cols, key=lambda c: abs(c - x))
